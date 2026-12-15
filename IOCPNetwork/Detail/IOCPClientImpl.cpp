@@ -400,7 +400,6 @@ namespace IOCPNetwork::Detail
         }
     }
 
-
     JobCallbacks IOCPClientImpl::CreateJobCallbacks()
     {
         auto callbacks = CreateServiceJobCallbacks();
