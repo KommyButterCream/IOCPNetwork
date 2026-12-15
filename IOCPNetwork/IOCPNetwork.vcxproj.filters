@@ -1,221 +1,243 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
-    <Filter Include="소스 파일">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    <Filter Include="Client">
+      <UniqueIdentifier>{EDDB8B26-E859-5D04-81DA-4BDABD485CB9}</UniqueIdentifier>
     </Filter>
-    <Filter Include="헤더 파일">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    <Filter Include="Common">
+      <UniqueIdentifier>{B8200EB2-7BC9-56D7-B769-C083BE616242}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine">
+      <UniqueIdentifier>{3BA15D54-8918-59E3-A97A-6132C615370F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Jobs">
+      <UniqueIdentifier>{86B45C4C-6095-580F-8575-11A43241A2F1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Packet">
+      <UniqueIdentifier>{5F234097-FE3B-571F-8900-579A5E559F59}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Protocol">
+      <UniqueIdentifier>{305DFD62-F568-5641-B523-B1F01163433F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Receive">
+      <UniqueIdentifier>{D3CE1F1B-AB12-5EC7-B6EB-692DB53D05AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Send">
+      <UniqueIdentifier>{2FDDB8E4-1130-5FEF-8F73-717E1109046A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Server">
+      <UniqueIdentifier>{D1DD8924-8094-567A-BCB4-2A2E21DEA1C5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Session">
+      <UniqueIdentifier>{85410C4F-F43B-534E-A5DB-1B87233A82E6}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="IOCPNetwork.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Common</Filter>
     </ClCompile>
     <ClCompile Include="Packet.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Packet</Filter>
     </ClCompile>
     <ClCompile Include="PacketWriter.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Packet</Filter>
     </ClCompile>
     <ClCompile Include="Detail\PacketBlock.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Packet</Filter>
     </ClCompile>
     <ClCompile Include="Detail\PacketPool.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Packet</Filter>
     </ClCompile>
     <ClCompile Include="Detail\ReceiveProcessor.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Receive</Filter>
     </ClCompile>
     <ClCompile Include="Detail\RecvPacketBuffer.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Receive</Filter>
     </ClCompile>
     <ClCompile Include="Detail\SendPacketQueue.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Send</Filter>
     </ClCompile>
     <ClCompile Include="Detail\SendPacketBatch.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Send</Filter>
     </ClCompile>
     <ClCompile Include="ClientSession.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Session</Filter>
     </ClCompile>
     <ClCompile Include="Detail\SessionReference.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Session</Filter>
     </ClCompile>
     <ClCompile Include="Detail\ConnectionGeneration.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Session</Filter>
     </ClCompile>
     <ClCompile Include="Detail\ClientSessionPool.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Session</Filter>
     </ClCompile>
     <ClCompile Include="Detail\SessionFinalization.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Session</Filter>
     </ClCompile>
     <ClCompile Include="Detail\Job.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClCompile>
     <ClCompile Include="Detail\SessionJobQueue.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClCompile>
     <ClCompile Include="Detail\JobScheduler.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClCompile>
     <ClCompile Include="Detail\IOWorkerPool.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Engine</Filter>
     </ClCompile>
     <ClCompile Include="Detail\IOCPBaseImpl.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Engine</Filter>
     </ClCompile>
     <ClCompile Include="IOCPBase.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Engine</Filter>
     </ClCompile>
     <ClCompile Include="Detail\WinsockRuntime.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Engine</Filter>
     </ClCompile>
     <ClCompile Include="Detail\IOCPServerImpl.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Server</Filter>
     </ClCompile>
     <ClCompile Include="IOCPServer.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Server</Filter>
     </ClCompile>
     <ClCompile Include="Detail\IOCPClientImpl.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Client</Filter>
     </ClCompile>
     <ClCompile Include="IOCPClient.cpp">
-      <Filter>소스 파일</Filter>
+      <Filter>Client</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Export.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="IOCPNetwork.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="PacketTypes.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Protocol</Filter>
     </ClInclude>
     <ClInclude Include="Detail\PacketHeader.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Protocol</Filter>
     </ClInclude>
     <ClInclude Include="ConnectionId.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Session</Filter>
     </ClInclude>
     <ClInclude Include="NetworkTypes.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="NetworkOptions.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="Detail\OptionsValidation.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Common</Filter>
     </ClInclude>
     <ClInclude Include="PacketView.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="PacketError.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="Packet.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="PacketWriter.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="PacketResult.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="Detail\PacketBlock.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="Detail\PacketPool.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Packet</Filter>
     </ClInclude>
     <ClInclude Include="Detail\ReceiveProcessor.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Receive</Filter>
     </ClInclude>
     <ClInclude Include="Detail\RecvPacketBuffer.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Receive</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SendPacketQueue.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Send</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SendPacketBatch.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Send</Filter>
     </ClInclude>
     <ClInclude Include="ClientSession.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Session</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SessionReference.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Session</Filter>
     </ClInclude>
     <ClInclude Include="Detail\ConnectionGeneration.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Session</Filter>
     </ClInclude>
     <ClInclude Include="Detail\ClientSessionPool.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Session</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SessionFinalization.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Session</Filter>
     </ClInclude>
     <ClInclude Include="SessionTask.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClInclude>
     <ClInclude Include="Detail\Job.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SessionJobQueue.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClInclude>
     <ClInclude Include="Detail\JobScheduler.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClInclude>
     <ClInclude Include="Detail\IOOperation.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="Detail\IOWorkerPool.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SocketHandle.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="Detail\IOCPBaseImpl.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="IOCPBase.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="Detail\WinsockRuntime.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="Detail\EngineExecutionScope.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Engine</Filter>
     </ClInclude>
     <ClInclude Include="Detail\AcceptSession.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Server</Filter>
     </ClInclude>
     <ClInclude Include="Detail\IOCPServerImpl.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Server</Filter>
     </ClInclude>
     <ClInclude Include="IOCPServer.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Server</Filter>
     </ClInclude>
     <ClInclude Include="Detail\IOCPClientImpl.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Client</Filter>
     </ClInclude>
     <ClInclude Include="IOCPClient.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Client</Filter>
     </ClInclude>
     <ClInclude Include="Detail\SystemPacket.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Protocol</Filter>
     </ClInclude>
     <ClInclude Include="Detail\JobExecutionScope.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Jobs</Filter>
     </ClInclude>
     <ClInclude Include="ServiceCallbacks.h">
-      <Filter>헤더 파일</Filter>
+      <Filter>Common</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
