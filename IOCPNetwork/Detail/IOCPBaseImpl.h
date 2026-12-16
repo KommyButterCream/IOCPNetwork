@@ -78,6 +78,12 @@ namespace IOCPNetwork::Detail
         // 엔진 상태 락을 해제한 상태에서 세션의 BeginDrain을 호출한다.
         [[nodiscard]] bool Disconnect(ConnectionId id) noexcept;
 
+        // 송신 완료가 확인되지 않은 바이트 수를 조회한다. 상대의 수신 확인량은 포함하지 않는다.
+        [[nodiscard]] bool TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) noexcept;
+
+        // 송신 큐 배출을 기다리지 않고 종료를 요청한다. 실제 회수는 I/O 완료 후 진행한다.
+        [[nodiscard]] bool Abort(ConnectionId id) noexcept;
+
     protected:
         // 실제 서버·클라이언트 Impl의 일부로 생성한다.
         IOCPBaseImpl() noexcept;

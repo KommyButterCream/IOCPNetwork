@@ -243,6 +243,44 @@ namespace IOCPNetwork::Detail
         }
     }
 
+    bool IOCPBaseImpl::TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) noexcept
+    {
+        bytes = 0;
+
+        auto reference = TryAcquireSession(id);
+        if (!reference)
+        {
+            return false;
+        }
+
+        const auto& session = *reference.Get();
+
+        std::lock_guard<std::mutex> lock(session.m_mutex);
+
+        if (session.m_state != ClientSession::State::Ready)
+        {
+            return false;
+        }
+
+        bytes = session.m_pendingSendBytes;
+
+        return true;
+    }
+
+    bool IOCPBaseImpl::Abort(ConnectionId id) noexcept
+    {
+        auto reference = TryAcquireSession(id);
+
+        if (!reference)
+        {
+            return false;
+        }
+
+        reference.Get()->BeginClose(DisconnectInfo{ DisconnectReason::LocalRequest, 0 });
+
+        return true;
+    }
+
     bool IOCPBaseImpl::Disconnect(ConnectionId id) noexcept
     {
         if (!id.IsValid())

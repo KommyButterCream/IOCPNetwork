@@ -63,6 +63,12 @@ namespace IOCPNetwork
         // true는 유효한 연결에 요청을 전달했다는 뜻이며 최초 요청 여부는 아니다.
         [[nodiscard]] IOCPNETWORK_API bool Disconnect(ConnectionId id) noexcept;
 
+        // 송신 완료가 확인되지 않은 바이트 수를 조회한다. 상대의 수신 확인량은 포함하지 않는다.
+        [[nodiscard]] IOCPNETWORK_API bool TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) const noexcept;
+
+        // 송신 큐 배출을 기다리지 않고 종료를 요청한다. 실제 회수는 I/O 완료 후 진행한다.
+        [[nodiscard]] IOCPNETWORK_API bool Abort(ConnectionId id) noexcept;
+
     protected:
         // 파생 공개 객체가 만든 실제 Impl의 단독 소유권을 인수한다.
         explicit IOCPBase(std::unique_ptr<Detail::IOCPBaseImpl> impl) noexcept;

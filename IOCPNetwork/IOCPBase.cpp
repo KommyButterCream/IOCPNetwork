@@ -52,6 +52,16 @@ namespace IOCPNetwork
         return m_impl->Post(id, std::move(task));
     }
 
+    bool IOCPBase::TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) const noexcept
+    {
+        return m_impl->TryGetPendingSendBytes(id, bytes);
+    }
+
+    bool IOCPBase::Abort(ConnectionId id) noexcept
+    {
+        return m_impl->Abort(id);
+    }
+
     bool IOCPBase::Disconnect(ConnectionId id) noexcept
     {
         return m_impl->Disconnect(id);
