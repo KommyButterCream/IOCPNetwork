@@ -13,7 +13,7 @@
 
 #include <algorithm> // for std::min
 #include <array> // for std::array
-#include <chrono> // for std::chrono::milliseconds, std::chrono::seconds, std::chrono::steady_clock, std::chrono::ceil
+#include <chrono> // for std::chrono::microseconds, std::chrono::milliseconds, std::chrono::steady_clock, std::chrono::ceil, std::chrono::duration_cast
 #include <cstddef> // for std::byte, std::size_t
 #include <cstdint> // for std::uint32_t
 #include <cstring> // for std::memcpy
@@ -265,6 +265,18 @@ namespace IOCPNetwork::Detail
         bytes = session.m_pendingSendBytes;
 
         return true;
+    }
+
+    bool IOCPBaseImpl::TryGetRoundTripTime(ConnectionId id, std::chrono::microseconds& elapsed) noexcept
+    {
+        auto reference = TryAcquireSession(id);
+        if (!reference)
+        {
+            elapsed = {};
+            return false;
+        }
+
+        return reference.Get()->TryGetRoundTripTime(elapsed);
     }
 
     bool IOCPBaseImpl::Abort(ConnectionId id) noexcept
@@ -908,10 +920,10 @@ namespace IOCPNetwork::Detail
             sequence = ++session.m_heartbeat.sequence;
 
             session.m_heartbeat.lastRequestAt = now;
+            session.m_heartbeat.requestSentAt = now;
 
             // 응답이 빠르게 도착해도 찾을 수 있도록 송신 전에 기록한다.
-            session.m_heartbeat.responseDeadline =
-                now + m_options.heartbeatTimeout;
+            session.m_heartbeat.responseDeadline = now + m_options.heartbeatTimeout;
         }
 
         std::array<std::byte, HeartbeatPayloadSize> payload{};
@@ -984,7 +996,8 @@ namespace IOCPNetwork::Detail
                 }
 
                 // 자체 수신 중지로 응답 처리가 밀린 시간은 유예한다.
-                if (session.GetTimeoutReasonLocked(m_options, std::chrono::steady_clock::now()).has_value())
+                const auto now = std::chrono::steady_clock::now();
+                if (session.GetTimeoutReasonLocked(m_options, now).has_value())
                 {
                     lock.unlock();
 
@@ -993,6 +1006,14 @@ namespace IOCPNetwork::Detail
                     // 종료 여부는 최신 상태와 기한을 확인하는 종료 경로가 결정한다.
                     // 검사 이후 Draining으로 바뀌어도 프로토콜 오류로 재종료하지 않는다.
                     return true;
+                }
+
+                auto& heartbeat = session.m_heartbeat;
+                if (heartbeat.requestSentAt)
+                {
+                    heartbeat.roundTripTime =
+                        std::chrono::duration_cast<std::chrono::microseconds>(now - *heartbeat.requestSentAt);
+                    heartbeat.requestSentAt.reset();
                 }
 
                 // 번호는 유지하고 이번 요청의 응답 대기만 해제한다.

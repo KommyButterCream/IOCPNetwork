@@ -21,7 +21,7 @@
 
 #include <algorithm> // for std::min
 #include <atomic> // for std::memory_order_relaxed, std::memory_order_acq_rel
-#include <chrono> // for std::chrono
+#include <chrono> // for std::chrono::microseconds, std::chrono::milliseconds, std::chrono::steady_clock
 #include <cstddef> // for std::size_t
 #include <cstdint> // for std::uint32_t
 #include <exception> // for std::terminate
@@ -57,6 +57,21 @@ namespace IOCPNetwork
         std::lock_guard<std::mutex> lock{ m_mutex };
 
         return m_connectionId;
+    }
+
+    bool ClientSession::TryGetRoundTripTime(std::chrono::microseconds& elapsed) const noexcept
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+
+        if (m_state != State::Ready || !m_heartbeat.roundTripTime)
+        {
+            elapsed = {};
+            return false;
+        }
+
+        elapsed = *m_heartbeat.roundTripTime;
+
+        return true;
     }
 
     SendResult ClientSession::Send(Packet&& packet) noexcept
@@ -1112,6 +1127,8 @@ namespace IOCPNetwork
             if (m_state == State::Ready && !m_receivePausedAt.has_value())
             {
                 m_receivePausedAt = std::chrono::steady_clock::now();
+                m_heartbeat.requestSentAt.reset();
+                m_heartbeat.roundTripTime.reset();
             }
 
             return ReceivedPacketEnqueueResult::Paused;

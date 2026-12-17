@@ -12,7 +12,7 @@
 #include <WinSock2.h> // for DWORD
 
 #include <atomic>  // for std::atomic
-#include <chrono> // for std::chrono::milliseconds, std::chrono::steady_clock
+#include <chrono> // for std::chrono::microseconds, std::chrono::milliseconds, std::chrono::steady_clock
 #include <cstddef> // for std::size_t
 #include <cstdint> // for std::uint64_t
 #include <memory>  // for std::unique_ptr
@@ -277,7 +277,13 @@ namespace IOCPNetwork
 
             // 값이 있으면 응답 대기 중이며, 없으면 새 요청을 시작할 수 있다.
             std::optional<std::chrono::steady_clock::time_point> responseDeadline;
+
+            // 수신 중지 시 응답 검증은 유지하고 해당 요청의 시간 측정만 취소한다.
+            std::optional<std::chrono::steady_clock::time_point> requestSentAt;
+            std::optional<std::chrono::microseconds> roundTripTime;
         };
+
+        [[nodiscard]] bool TryGetRoundTripTime(std::chrono::microseconds& elapsed) const noexcept;
 
         // TCP 연결 후 첫 수신·핸드셰이크 송신 전에 대기 상태를 설정한다.
         [[nodiscard]] bool BeginHandshake(

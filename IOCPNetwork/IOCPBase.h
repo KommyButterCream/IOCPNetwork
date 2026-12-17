@@ -7,6 +7,7 @@
 #include "ServiceCallbacks.h"
 #include "SessionTask.h"
 
+#include <chrono> // for std::chrono::microseconds
 #include <cstddef> // for std::byte, std::size_t
 #include <memory> // for std::unique_ptr
 #include <span>    // for std::span
@@ -65,6 +66,11 @@ namespace IOCPNetwork
 
         // 송신 완료가 확인되지 않은 바이트 수를 조회한다. 상대의 수신 확인량은 포함하지 않는다.
         [[nodiscard]] IOCPNETWORK_API bool TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) const noexcept;
+
+        // 마지막 유효 하트비트의 왕복 시간이다. 송신 큐 대기와 상대 엔진의 처리 시간을 포함한다.
+        // 연결이 준비되지 않았거나 유효한 측정값이 없으면 0을 기록하고 false를 반환한다.
+        [[nodiscard]] IOCPNETWORK_API bool TryGetRoundTripTime(
+            ConnectionId id, std::chrono::microseconds& elapsed) const noexcept;
 
         // 송신 큐 배출을 기다리지 않고 종료를 요청한다. 실제 회수는 I/O 완료 후 진행한다.
         [[nodiscard]] IOCPNETWORK_API bool Abort(ConnectionId id) noexcept;

@@ -2,6 +2,7 @@
 
 #include "Detail/IOCPBaseImpl.h"
 
+#include <chrono> // for std::chrono::microseconds
 #include <cstddef> // for std::byte, std::size_t
 #include <exception> // for std::terminate
 #include <memory> // for std::unique_ptr
@@ -55,6 +56,11 @@ namespace IOCPNetwork
     bool IOCPBase::TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) const noexcept
     {
         return m_impl->TryGetPendingSendBytes(id, bytes);
+    }
+
+    bool IOCPBase::TryGetRoundTripTime(ConnectionId id, std::chrono::microseconds& elapsed) const noexcept
+    {
+        return m_impl->TryGetRoundTripTime(id, elapsed);
     }
 
     bool IOCPBase::Abort(ConnectionId id) noexcept
