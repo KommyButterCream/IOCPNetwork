@@ -2,6 +2,7 @@
 
 #include "ConnectionId.h"
 #include "Export.h"
+#include "NetworkTypes.h"
 #include "PacketResult.h"
 #include "PacketTypes.h"
 #include "ServiceCallbacks.h"
@@ -63,6 +64,10 @@ namespace IOCPNetwork
         // 연결 하나에 정상 종료를 요청하며, 종료 완료까지 기다리지 않는다.
         // true는 유효한 연결에 요청을 전달했다는 뜻이며 최초 요청 여부는 아니다.
         [[nodiscard]] IOCPNETWORK_API bool Disconnect(ConnectionId id) noexcept;
+
+        // Ready 상태인 연결의 상대 주소를 복사한다. 조회 실패 시 출력을 초기화한다.
+        [[nodiscard]] IOCPNETWORK_API bool TryGetRemoteEndpoint(
+            ConnectionId id, NetworkEndpoint& endpoint) const noexcept;
 
         // 송신 완료가 확인되지 않은 바이트 수를 조회한다. 상대의 수신 확인량은 포함하지 않는다.
         [[nodiscard]] IOCPNETWORK_API bool TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) const noexcept;

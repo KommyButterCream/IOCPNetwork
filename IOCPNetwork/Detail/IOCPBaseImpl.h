@@ -79,6 +79,8 @@ namespace IOCPNetwork::Detail
         // 엔진 상태 락을 해제한 상태에서 세션의 BeginDrain을 호출한다.
         [[nodiscard]] bool Disconnect(ConnectionId id) noexcept;
 
+        [[nodiscard]] bool TryGetRemoteEndpoint(ConnectionId id, NetworkEndpoint& endpoint) noexcept;
+
         // 송신 완료가 확인되지 않은 바이트 수를 조회한다. 상대의 수신 확인량은 포함하지 않는다.
         [[nodiscard]] bool TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) noexcept;
         [[nodiscard]] bool TryGetRoundTripTime(ConnectionId id, std::chrono::microseconds& elapsed) noexcept;
@@ -117,7 +119,7 @@ namespace IOCPNetwork::Detail
 
         // 세션을 대여하고 소켓·수신 처리 경로를 연결한다.
         // 성공할 때만 소켓을 인수하며, 실패하면 빈 참조를 반환한다.
-        [[nodiscard]] SessionReference PrepareSession(SocketHandle&& socket) noexcept;
+        [[nodiscard]] SessionReference PrepareSession(SocketHandle&& socket, const sockaddr_in& remote) noexcept;
 
         // 세션 락으로 소켓 닫기를 막은 상태에서 ConnectEx를 발행한다.
         // 0은 접수 성공이며, 그 외의 값은 완료 통지가 없는 즉시 실패다.

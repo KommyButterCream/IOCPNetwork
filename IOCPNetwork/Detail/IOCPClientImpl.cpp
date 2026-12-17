@@ -197,6 +197,7 @@ namespace IOCPNetwork::Detail
 
     StartResult IOCPClientImpl::PrepareConnectSession(SocketHandle&& socket) noexcept
     {
+        sockaddr_in remote{};
         {
             std::lock_guard<std::mutex> lock{ m_connectMutex };
 
@@ -208,10 +209,12 @@ namespace IOCPNetwork::Detail
             {
                 std::terminate();
             }
+
+            remote = m_remoteAddress;
         }
 
         // 공통 상태·풀·세션 락을 사용하는 경로는 Connect 락 밖에서 호출한다.
-        auto reference = PrepareSession(std::move(socket));
+        auto reference = PrepareSession(std::move(socket), remote);
 
         if (!reference)
         {

@@ -13,6 +13,7 @@
 #include <chrono>       // for std::chrono::milliseconds
 #include <cstddef> // for std::size_t
 #include <cstdint>   // for std::uint32_t
+#include <cstring>   // for std::memcpy
 #include <exception> // for std::terminate
 #include <memory>    // for std::make_unique
 #include <mutex>     // for std::lock_guard, std::unique_lock
@@ -666,6 +667,7 @@ namespace IOCPNetwork::Detail
     SessionReference IOCPServerImpl::PrepareAcceptedSession(AcceptSession& session) noexcept
     {
         SocketHandle socket;
+        sockaddr_in remote{};
 
         {
             std::lock_guard<std::mutex> lock{ m_acceptMutex };
@@ -681,6 +683,26 @@ namespace IOCPNetwork::Detail
 
             // 종료가 시작됐다면 연결 세션으로 인계하지 않는다.
             if (!m_acceptPostingEnabled || !m_listenSocket)
+            {
+                return {};
+            }
+
+            // 주소 포인터는 AcceptEx 버퍼를 빌리므로 다음 수락에 재사용되기 전에 복사한다.
+            sockaddr* localAddress = nullptr;
+            sockaddr* remoteAddress = nullptr;
+            int localLength = 0;
+            int remoteLength = 0;
+            constexpr auto addressSize = static_cast<DWORD>(AcceptSession::AddressBufferSize);
+            m_getAcceptExSockaddrs(session.m_addressBuffer.data(), 0, addressSize, addressSize,
+                &localAddress, &localLength, &remoteAddress, &remoteLength);
+
+            if (!remoteAddress || remoteLength < static_cast<int>(sizeof(remote)))
+            {
+                return {};
+            }
+
+            std::memcpy(&remote, remoteAddress, sizeof(remote));
+            if (remote.sin_family != AF_INET)
             {
                 return {};
             }
@@ -701,7 +723,7 @@ namespace IOCPNetwork::Detail
 
         // 공통 상태 락과 세션 풀 락을 사용하는 경로는 Accept 락 밖에서 호출한다.
         // 실패하면 지역 소켓이 닫히고, 성공하면 ClientSession이 소유한다.
-        return PrepareSession(std::move(socket));
+        return PrepareSession(std::move(socket), remote);
     }
 
     void IOCPServerImpl::CompleteAcceptIO(AcceptSession& session) noexcept

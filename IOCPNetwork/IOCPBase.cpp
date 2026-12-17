@@ -53,6 +53,11 @@ namespace IOCPNetwork
         return m_impl->Post(id, std::move(task));
     }
 
+    bool IOCPBase::TryGetRemoteEndpoint(ConnectionId id, NetworkEndpoint& endpoint) const noexcept
+    {
+        return m_impl->TryGetRemoteEndpoint(id, endpoint);
+    }
+
     bool IOCPBase::TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) const noexcept
     {
         return m_impl->TryGetPendingSendBytes(id, bytes);

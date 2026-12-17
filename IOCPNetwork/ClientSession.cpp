@@ -605,6 +605,7 @@ namespace IOCPNetwork
 
     bool ClientSession::AttachSocket(
         Detail::SocketHandle&& socket,
+        NetworkEndpoint remoteEndpoint,
         Detail::IOWorkerPool& ioWorkers,
         Detail::ReceiveProcessor& receiveProcessor) noexcept
     {
@@ -637,6 +638,7 @@ namespace IOCPNetwork
 
         // IOCP 등록에 성공한 뒤에만 소켓의 닫기 책임을 인수한다.
         m_socket = std::move(socket);
+        m_remoteEndpoint = remoteEndpoint;
 
         m_receiveProcessor = &receiveProcessor;
 
@@ -1970,6 +1972,7 @@ namespace IOCPNetwork
 
         // 종료 통지가 끝났으므로 이전 연결 정보를 초기화한다.
         m_connectionId = {};
+        m_remoteEndpoint = {};
 
         m_disconnectInfo = {};
 

@@ -145,6 +145,7 @@ namespace IOCPNetwork
         // 실패하면 인자의 소유권을 유지하며, 호출자는 별도 세션 참조를 보유한다.
         [[nodiscard]] bool AttachSocket(
             Detail::SocketHandle&& socket,
+            NetworkEndpoint remoteEndpoint,
             Detail::IOWorkerPool& ioWorkers,
             Detail::ReceiveProcessor& receiveProcessor) noexcept;
 
@@ -366,6 +367,7 @@ namespace IOCPNetwork
         std::optional<std::chrono::steady_clock::time_point> m_receivePausedAt;
 
         ConnectionId m_connectionId{};
+        NetworkEndpoint m_remoteEndpoint{};
 
         // 최초 Draining 또는 Closing 진입에서 확정하고 최종 종료 통지까지 유지한다.
         // 접근은 m_mutex로 보호하며, 풀 반환 시 초기화한다.

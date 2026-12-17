@@ -9,7 +9,7 @@
 #include "OptionsValidation.h"
 #include "PacketPool.h"
 
-#include <WinSock2.h> // for SOCKET, setsockopt, WSAGetLastError
+#include <WinSock2.h> // for SOCKET, sockaddr_in, ntohs, setsockopt, WSAGetLastError
 
 #include <algorithm> // for std::min
 #include <array> // for std::array
@@ -241,6 +241,29 @@ namespace IOCPNetwork::Detail
         {
             return PostResult::NoMemory;
         }
+    }
+
+    bool IOCPBaseImpl::TryGetRemoteEndpoint(ConnectionId id, NetworkEndpoint& endpoint) noexcept
+    {
+        endpoint = {};
+
+        auto reference = TryAcquireSession(id);
+        if (!reference)
+        {
+            return false;
+        }
+
+        const auto& session = *reference.Get();
+        std::lock_guard<std::mutex> lock{ session.m_mutex };
+
+        if (session.m_state != ClientSession::State::Ready || session.m_remoteEndpoint.port == 0)
+        {
+            return false;
+        }
+
+        endpoint = session.m_remoteEndpoint;
+
+        return true;
     }
 
     bool IOCPBaseImpl::TryGetPendingSendBytes(ConnectionId id, std::size_t& bytes) noexcept
@@ -669,12 +692,18 @@ namespace IOCPNetwork::Detail
         return m_ioWorkers->AssociateSocket(socket, completionKey);
     }
 
-    SessionReference IOCPBaseImpl::PrepareSession(SocketHandle&& socket) noexcept
+    SessionReference IOCPBaseImpl::PrepareSession(SocketHandle&& socket, const sockaddr_in& remote) noexcept
     {
         if (!socket)
         {
             return {};
         }
+
+        // 주소의 메모리 순서는 이미 네트워크 표기 순서다. 포트만 정수로 변환한다.
+        NetworkEndpoint endpoint{};
+        static_assert(sizeof(remote.sin_addr) == sizeof(endpoint.address));
+        std::memcpy(endpoint.address.data(), &remote.sin_addr, endpoint.address.size());
+        endpoint.port = ::ntohs(remote.sin_port);
 
         // 실패 정리와 참조 반환은 엔진 상태 락 밖에서 수행한다.
         SessionReference session;
@@ -707,6 +736,7 @@ namespace IOCPNetwork::Detail
 
             attached = session.Get()->AttachSocket(
                 std::move(socket),
+                endpoint,
                 *m_ioWorkers,
                 *m_receiveProcessor);
         }

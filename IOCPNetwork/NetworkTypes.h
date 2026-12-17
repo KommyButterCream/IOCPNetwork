@@ -1,9 +1,17 @@
 #pragma once
 
-#include <cstdint> // for std::uint32_t
+#include <array> // for std::array
+#include <cstdint> // for std::uint8_t, std::uint16_t, std::uint32_t
 
 namespace IOCPNetwork
 {
+    // IPv4 주소는 표기 순서의 네 옥텟이며 포트는 호스트 바이트 순서다.
+    struct NetworkEndpoint
+    {
+        std::array<std::uint8_t, 4> address{};
+        std::uint16_t port = 0;
+    };
+
     // 엔진 시작 요청이 실패한 원인을 구분한다.
     enum class StartError
     {
