@@ -32,7 +32,7 @@ namespace IOCPNetwork::Detail
 
 		if (ValidateOptions(options) != OptionsError::None)
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		NetworkOptions network = options.network;
@@ -108,7 +108,7 @@ namespace IOCPNetwork::Detail
 
 		if (options.serverAddress.empty() || options.port == 0)
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		sockaddr_in remoteAddress{};
@@ -118,20 +118,20 @@ namespace IOCPNetwork::Detail
 		// 서버와 동일하게 숫자로 표현한 IPv4 주소만 지원한다.
 		if (::InetPtonA(AF_INET, options.serverAddress.c_str(), &remoteAddress.sin_addr) != 1)
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		// 접속 대상에 와일드카드 주소를 사용할 수 없다.
 		if (remoteAddress.sin_addr.s_addr == htonl(INADDR_ANY))
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
-		SocketHandle socket{::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED)};
+		SocketHandle socket{ ::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED) };
 
 		if (!socket)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		// ConnectEx는 미리 bind된 소켓을 요구한다.
@@ -146,7 +146,7 @@ namespace IOCPNetwork::Detail
 		        reinterpret_cast<const sockaddr*>(&localAddress),
 		        static_cast<int>(sizeof(localAddress))) == SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		LPFN_CONNECTEX connectEx = nullptr;
@@ -164,12 +164,12 @@ namespace IOCPNetwork::Detail
 		        nullptr,
 		        nullptr) == SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		if (connectEx == nullptr || bytesReturned != sizeof(connectEx))
 		{
-			return {StartError::TransportStartFailed, WSAEOPNOTSUPP};
+			return { StartError::TransportStartFailed, WSAEOPNOTSUPP };
 		}
 
 		// 모든 준비가 성공한 뒤 실패하지 않는 대입으로 결과를 반영한다.
@@ -185,7 +185,7 @@ namespace IOCPNetwork::Detail
 	{
 		sockaddr_in remote{};
 		{
-			std::lock_guard<std::mutex> lock{m_connectMutex};
+			std::lock_guard<std::mutex> lock{ m_connectMutex };
 
 			// 공통 시작 성공 후 연결 준비 경로에서 한 번만 호출한다.
 			if (!socket || m_connectEx == nullptr || m_connectReference || m_connectActive)
@@ -202,11 +202,11 @@ namespace IOCPNetwork::Detail
 		if (!reference)
 		{
 			// 공통 준비 실패 시 소켓은 호출자가 계속 소유한다.
-			return {StartError::TransportStartFailed, 0};
+			return { StartError::TransportStartFailed, 0 };
 		}
 
 		{
-			std::lock_guard<std::mutex> lock{m_connectMutex};
+			std::lock_guard<std::mutex> lock{ m_connectMutex };
 
 			// 참조 수를 증가시키지 않고 반환 책임을 멤버로 이전한다.
 			m_connectReference = std::move(reference);
@@ -251,19 +251,19 @@ namespace IOCPNetwork::Detail
 		}
 
 		// 연결 유지용 참조와 Connect용 참조를 락 밖에서 정리한다.
-		failedReference.Get()->BeginClose(DisconnectInfo{DisconnectReason::TransportError, error});
+		failedReference.Get()->BeginClose(DisconnectInfo{ DisconnectReason::TransportError, error });
 
 		failedReference.Reset();
 
 		{
-			std::lock_guard<std::mutex> lock{m_connectMutex};
+			std::lock_guard<std::mutex> lock{ m_connectMutex };
 
 			m_connectActive = false;
 
 			m_connectCompleted.notify_all();
 		}
 
-		return {StartError::TransportStartFailed, error};
+		return { StartError::TransportStartFailed, error };
 	}
 
 	void IOCPClientImpl::HandleTransportCompletion(const IOCompletion& completion) noexcept
@@ -271,7 +271,7 @@ namespace IOCPNetwork::Detail
 		SessionReference reference;
 
 		{
-			std::lock_guard<std::mutex> lock{m_connectMutex};
+			std::lock_guard<std::mutex> lock{ m_connectMutex };
 
 			// 현재 발행한 Connect 작업의 완료인지 먼저 검증한다.
 			if (completion.m_operation.m_type != IOOperationType::Connect ||
@@ -296,12 +296,12 @@ namespace IOCPNetwork::Detail
 		{
 			// 완료 오류 코드를 보존하며, 먼저 확정된 종료 사유는 유지한다.
 			session.BeginClose(
-			    DisconnectInfo{DisconnectReason::TransportError, static_cast<std::uint32_t>(completion.m_errorCode)});
+			    DisconnectInfo{ DisconnectReason::TransportError, static_cast<std::uint32_t>(completion.m_errorCode) });
 		}
 		else if (const auto error = UpdateSessionConnectContext(session); error != 0)
 		{
 			// 완료 성공과 종료 요청이 경합했거나 문맥 적용에 실패했다.
-			session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, error});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, error });
 		}
 		else
 		{
@@ -328,7 +328,7 @@ namespace IOCPNetwork::Detail
 		SessionReference preparedReference;
 
 		{
-			std::lock_guard<std::mutex> lock{m_connectMutex};
+			std::lock_guard<std::mutex> lock{ m_connectMutex };
 
 			// 발행 전 준비 참조에는 이를 회수할 완료 통지가 없다.
 			// 발행된 참조는 완료 함수가 인수하도록 멤버에 유지한다.
@@ -340,7 +340,7 @@ namespace IOCPNetwork::Detail
 
 		if (preparedReference)
 		{
-			preparedReference.Get()->BeginClose(DisconnectInfo{DisconnectReason::EngineStopping, 0});
+			preparedReference.Get()->BeginClose(DisconnectInfo{ DisconnectReason::EngineStopping, 0 });
 
 			// 전체 반환 대기를 시작하기 전에 준비 참조부터 반환한다.
 			preparedReference.Reset();
@@ -351,7 +351,7 @@ namespace IOCPNetwork::Detail
 		CloseSessionsAndWait();
 
 		{
-			std::unique_lock<std::mutex> lock{m_connectMutex};
+			std::unique_lock<std::mutex> lock{ m_connectMutex };
 
 			// 세션 참조 반환 직후에도 완료 함수의 마지막 통지가 남을 수 있다.
 			m_connectCompleted.wait(
@@ -385,7 +385,7 @@ namespace IOCPNetwork::Detail
 			bool notify = false;
 
 			{
-				std::lock_guard<std::mutex> lock{m_connectMutex};
+				std::lock_guard<std::mutex> lock{ m_connectMutex };
 
 				    // Start가 직접 실패를 반환하는 경로는 공개 통지하지 않는다.
 				notify = m_connectAccepted;

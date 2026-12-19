@@ -37,7 +37,8 @@ namespace IOCPNetwork::Detail
 		}
 
 		BufferStorage buffer{
-		    static_cast<std::byte*>(::operator new(capacity, std::align_val_t{BufferAlignment}, std::nothrow))};
+			static_cast<std::byte*>(::operator new(capacity, std::align_val_t{ BufferAlignment }, std::nothrow)),
+		};
 
 		if (!buffer)
 		{
@@ -45,7 +46,8 @@ namespace IOCPNetwork::Detail
 		}
 
 		return std::unique_ptr<RecvPacketBuffer>{
-		    new (std::nothrow) RecvPacketBuffer(std::move(buffer), capacity, maxPacketSize)};
+			new (std::nothrow) RecvPacketBuffer(std::move(buffer), capacity, maxPacketSize),
+		};
 	}
 
 	RecvPacketBuffer::RecvPacketBuffer(BufferStorage buffer, std::size_t capacity, std::size_t maxPacketSize) noexcept
@@ -99,7 +101,7 @@ namespace IOCPNetwork::Detail
 			writableSize = m_readOffset - m_writeOffset;
 		}
 
-		return {m_buffer.get() + m_writeOffset, writableSize};
+		return { m_buffer.get() + m_writeOffset, writableSize };
 	}
 
 	bool RecvPacketBuffer::CommitReceivedBytes(std::size_t bytesReceived) noexcept
@@ -129,7 +131,7 @@ namespace IOCPNetwork::Detail
 
 		if (!header)
 		{
-			return {PacketExtractStatus::NeedMoreData, {}};
+			return { PacketExtractStatus::NeedMoreData, {} };
 		}
 
 		const PacketFrameStatus frameStatus = CheckPacketFrame(*header, m_bufferedSize, m_maxPacketSize);
@@ -141,20 +143,20 @@ namespace IOCPNetwork::Detail
 		}
 
 		case PacketFrameStatus::NeedMoreData: {
-			return {PacketExtractStatus::NeedMoreData, {}};
+			return { PacketExtractStatus::NeedMoreData, {} };
 		}
 
 		case PacketFrameStatus::InvalidPacketId: {
-			return {PacketExtractStatus::InvalidPacketId, {}};
+			return { PacketExtractStatus::InvalidPacketId, {} };
 		}
 
 		case PacketFrameStatus::InvalidPacketSize: {
-			return {PacketExtractStatus::InvalidPacketSize, {}};
+			return { PacketExtractStatus::InvalidPacketSize, {} };
 		}
 
 		case PacketFrameStatus::InvalidReceiveLimit:
 		default: {
-			return {PacketExtractStatus::InternalError, {}};
+			return { PacketExtractStatus::InternalError, {} };
 		}
 		}
 
@@ -171,7 +173,7 @@ namespace IOCPNetwork::Detail
 			                                       ? PacketExtractStatus::NoMemory
 			                                       : PacketExtractStatus::InternalError;
 
-			return {status, {}};
+			return { status, {} };
 		}
 
 		// 헤더를 건너뛰고 본문만 패킷 저장소에 복사한다.
@@ -181,7 +183,7 @@ namespace IOCPNetwork::Detail
 
 		if (!packetResult)
 		{
-			return {PacketExtractStatus::InternalError, {}};
+			return { PacketExtractStatus::InternalError, {} };
 		}
 
 		// Packet이 완성된 뒤에만 원본 데이터를 소비한다.
@@ -189,7 +191,7 @@ namespace IOCPNetwork::Detail
 
 		m_bufferedSize -= packetSize;
 
-		return {PacketExtractStatus::Complete, std::move(packetResult.packet)};
+		return { PacketExtractStatus::Complete, std::move(packetResult.packet) };
 	}
 
 	void RecvPacketBuffer::CopyReadableBytes(std::span<std::byte> destination, std::size_t offset) const noexcept
@@ -233,7 +235,7 @@ namespace IOCPNetwork::Detail
 		if (bytesToEnd >= PacketHeaderSize)
 		{
 			// 헤더가 연속되어 있으면 임시 복사 없이 기존 해석 함수에 전달한다.
-			return ReadPacketHeader(std::span<const std::byte>{m_buffer.get() + m_readOffset, PacketHeaderSize});
+			return ReadPacketHeader(std::span<const std::byte>{ m_buffer.get() + m_readOffset, PacketHeaderSize });
 		}
 
 		// 헤더가 배열 끝과 시작에 나뉜 경우에만 작은 지역 배열에 모은다.
@@ -246,6 +248,6 @@ namespace IOCPNetwork::Detail
 
 	void RecvPacketBuffer::AlignedBufferDeleter::operator()(std::byte* buffer) const noexcept
 	{
-		::operator delete(buffer, std::align_val_t{BufferAlignment});
+		::operator delete(buffer, std::align_val_t{ BufferAlignment });
 	}
 }

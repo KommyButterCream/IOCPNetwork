@@ -41,7 +41,7 @@ namespace IOCPNetwork::Detail
 		const auto packetSize = static_cast<std::uint16_t>(
 		    std::to_integer<std::uint16_t>(bytes[2]) | (std::to_integer<std::uint16_t>(bytes[3]) << 8));
 
-		return PacketHeader{packetId, packetSize};
+		return PacketHeader{ packetId, packetSize };
 	}
 
 	// 앞의 4바이트에 헤더를 기록한다. 공간이 부족하면 아무것도 변경하지 않는다.

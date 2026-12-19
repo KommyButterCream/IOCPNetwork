@@ -50,7 +50,7 @@ namespace IOCPNetwork::Detail
 		static constexpr std::size_t AddressBufferSize = sizeof(sockaddr_storage) + 16;
 
 		// Accept 완료를 구분하며, 발행 후 완료 처리까지 주소를 유지한다.
-		IOOperation m_acceptOperation{IOOperationType::Accept};
+		IOOperation m_acceptOperation{ IOOperationType::Accept };
 
 		// 접속 수락에 사용할 소켓의 닫기 책임을 소유한다.
 		// 성공 시 ClientSession으로 이동하고 다른 수락용 소켓을 준비한다.

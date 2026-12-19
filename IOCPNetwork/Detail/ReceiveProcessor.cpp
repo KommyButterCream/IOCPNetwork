@@ -148,7 +148,7 @@ namespace IOCPNetwork::Detail
 					// 세션 락을 잡지 않은 상태에서 엔진 시스템 처리를 호출한다.
 					if (!m_systemPacketHandler(m_systemContext, session, std::move(result.m_packet)))
 					{
-						session.BeginClose(DisconnectInfo{DisconnectReason::ProtocolError, 0});
+						session.BeginClose(DisconnectInfo{ DisconnectReason::ProtocolError, 0 });
 
 						return false;
 					}
@@ -166,14 +166,14 @@ namespace IOCPNetwork::Detail
 		}
 		catch (const std::bad_alloc&)
 		{
-			session.BeginClose(DisconnectInfo{DisconnectReason::ResourceExhausted, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::ResourceExhausted, 0 });
 
 			return false;
 		}
 		catch (...)
 		{
 			// 엔진 시스템 처리 예외는 상대의 잘못된 패킷과 구분한다.
-			session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 			return false;
 		}

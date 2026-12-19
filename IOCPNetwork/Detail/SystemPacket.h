@@ -65,7 +65,7 @@ namespace IOCPNetwork::Detail
 		const auto version = static_cast<std::uint16_t>(
 		    std::to_integer<std::uint16_t>(payload[0]) | (std::to_integer<std::uint16_t>(payload[1]) << 8));
 
-		return HandshakePayload{version};
+		return HandshakePayload{ version };
 	}
 
 	// 정확한 크기의 본문에 버전을 리틀엔디언으로 기록한다.
@@ -108,7 +108,7 @@ namespace IOCPNetwork::Detail
 			return std::nullopt;
 		}
 
-		return HeartbeatPayload{sequence};
+		return HeartbeatPayload{ sequence };
 	}
 
 	// 요청 번호를 리틀엔디언으로 기록한다.

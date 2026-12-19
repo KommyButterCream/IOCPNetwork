@@ -66,7 +66,7 @@ namespace IOCPNetwork::Detail
 			completionPort = ::CreateIoCompletionPort(
 			    INVALID_HANDLE_VALUE,              // 지금은 소켓을 연결하지 않음
 			    nullptr,                  // 기존 IOCP가 아닌 새 IOCP를 생성
-			    0,			            // 지금은 소켓을 연결하지 않으므로 key를 사용하지 않음
+			    0,               // 지금은 소켓을 연결하지 않으므로 key를 사용하지 않음
 			    static_cast<DWORD>(workerCount));   // IOCP의 동시 실행 제한값
 
 			if (completionPort == nullptr)
@@ -75,13 +75,15 @@ namespace IOCPNetwork::Detail
 			}
 
 			// 생성 성공 이후 IOCP와 워커 배열의 소유권은 반환 객체에 있다.
-			return std::unique_ptr<IOWorkerPool>{new IOWorkerPool(
-			    completionPort,
-			    std::move(workers),
-			    workerCount,
-			    completionHandler,
-			    completionContext,
-			    std::move(packetPool))};
+			return std::unique_ptr<IOWorkerPool>{
+				new IOWorkerPool(
+				    completionPort,
+				    std::move(workers),
+				    workerCount,
+				    completionHandler,
+				    completionContext,
+				    std::move(packetPool)),
+			};
 		}
 		catch (const std::bad_alloc&)
 		{
@@ -265,7 +267,7 @@ namespace IOCPNetwork::Detail
 
 		// 이 워커에서 생성·반환하는 패킷에 사용할 TLS 캐시다.
 		// 종료 통지를 받고 반환하면 같은 스레드에서 자동 정리된다.
-		PacketPoolCache packetCache{m_packetPool};
+		PacketPoolCache packetCache{ m_packetPool };
 
 		for (;;)
 		{
@@ -303,7 +305,7 @@ namespace IOCPNetwork::Detail
 			// 발행 시 전달했던 첫 멤버 주소로 원래 작업을 찾는다.
 			auto* operation = reinterpret_cast<IOOperation*>(overlapped);
 
-			const IOCompletion completion{completionKey, *operation, transferredBytes, errorCode};
+			const IOCompletion completion{ completionKey, *operation, transferredBytes, errorCode };
 
 			// 실패·취소 완료도 전달하여 I/O 자원과 세션 참조를 정리한다.
 			m_completionHandler(m_completionContext, completion);

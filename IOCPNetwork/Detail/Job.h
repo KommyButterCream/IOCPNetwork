@@ -18,7 +18,7 @@ namespace IOCPNetwork::Detail
 	using JobData = std::variant<
 	    std::monostate,                    // 빈 Job 데이터
 	    ConnectedNotification,            // 연결 콜백 실행 요청
-	    Packet,	                    // 수신 패킷 처리 요청
+	    Packet,               // 수신 패킷 처리 요청
 	    std::unique_ptr<SessionTask>>;      // Post()로 받은 서비스 작업
 
 	// 작업 데이터와 세션 사용 참조를 함께 소유한다.

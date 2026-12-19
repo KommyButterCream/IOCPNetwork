@@ -383,7 +383,7 @@ namespace IOCPNetwork
 		bool m_connectedNotificationQueued = false;
 
 		// 연결 유지·I/O·Job·조회 등 현재 연결을 사용하는 참조의 합계.
-		std::atomic<std::size_t> m_referenceCount{0};
+		std::atomic<std::size_t> m_referenceCount{ 0 };
 
 		// 세션의 Job을 보관한다. 저장소는 풀 생성 시 확보하고 재대여 시 재사용한다.
 		std::unique_ptr<Detail::SessionJobQueue> m_jobQueue;
@@ -398,7 +398,7 @@ namespace IOCPNetwork
 		std::unique_ptr<Detail::RecvPacketBuffer> m_recvPacketBuffer;
 
 		// 세션당 하나의 수신 I/O에 사용하는 고정 주소의 작업 저장소다.
-		Detail::IOOperation m_receiveOperation{Detail::IOOperationType::Receive};
+		Detail::IOOperation m_receiveOperation{ Detail::IOOperationType::Receive };
 
 		// 발행한 수신 I/O가 완료 처리될 때까지 세션의 재대여를 막는다.
 		Detail::SessionReference m_receiveReference;
@@ -452,7 +452,7 @@ namespace IOCPNetwork
 		std::unique_ptr<Detail::SendPacketBatch> m_sendPacketBatch;
 
 		// 세션당 하나의 송신 I/O에 사용하는 고정 주소의 작업 저장소다.
-		Detail::IOOperation m_sendOperation{Detail::IOOperationType::Send};
+		Detail::IOOperation m_sendOperation{ Detail::IOOperationType::Send };
 
 		// 발행한 송신 I/O가 완료 처리될 때까지 세션의 재대여를 막는다.
 		Detail::SessionReference m_sendReference;

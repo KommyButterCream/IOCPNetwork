@@ -109,15 +109,17 @@ namespace IOCPNetwork::Detail
 				workers[index].m_jobs = std::make_unique<Job[]>(maxJobsPerBatch);
 			}
 
-			return std::unique_ptr<JobScheduler>{new JobScheduler(
-			    std::move(readyItems),
-			    std::move(workers),
-			    maxSessions,
-			    workerCount,
-			    maxJobsPerBatch,
-			    jobBatchTime,
-			    std::move(callbacks),
-			    std::move(packetPool))};
+			return std::unique_ptr<JobScheduler>{
+				new JobScheduler(
+				    std::move(readyItems),
+				    std::move(workers),
+				    maxSessions,
+				    workerCount,
+				    maxJobsPerBatch,
+				    jobBatchTime,
+				    std::move(callbacks),
+				    std::move(packetPool)),
+			};
 		}
 		catch (const std::bad_alloc&)
 		{
@@ -153,7 +155,7 @@ namespace IOCPNetwork::Detail
 	bool JobScheduler::Start() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			if (m_state != State::Stopped)
 			{
@@ -214,7 +216,7 @@ namespace IOCPNetwork::Detail
 	void JobScheduler::Stop() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			if (m_state == State::Stopped)
 			{
@@ -264,7 +266,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			m_readyHead = 0;
 
@@ -293,7 +295,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 생산자와 최종 마무리를 모두 끝낸 뒤에만 스케줄러를 정지해야 한다.
 			if (m_state != State::Running)
@@ -340,7 +342,7 @@ namespace IOCPNetwork::Detail
 
 		auto& scheduler = *static_cast<JobScheduler*>(context);
 
-		ReadyItem item{std::in_place_type<SessionFinalization>, std::move(finalization)};
+		ReadyItem item{ std::in_place_type<SessionFinalization>, std::move(finalization) };
 
 		scheduler.Enqueue(std::move(item));
 
@@ -358,7 +360,7 @@ namespace IOCPNetwork::Detail
 		EngineExecutionScope executionScope;
 
 		// 서비스 처리 중 패킷 생성·반환에도 같은 엔진의 TLS 캐시를 사용한다.
-		PacketPoolCache packetCache{m_packetPool};
+		PacketPoolCache packetCache{ m_packetPool };
 
 		WorkerStorage& worker = m_workers[workerIndex];
 
@@ -393,7 +395,7 @@ namespace IOCPNetwork::Detail
 
 	ReadyItem JobScheduler::WaitDequeue() noexcept
 	{
-		std::unique_lock<std::mutex> lock{m_mutex};
+		std::unique_lock<std::mutex> lock{ m_mutex };
 
 		m_condition.wait(
 		    lock,
@@ -437,7 +439,7 @@ namespace IOCPNetwork::Detail
 
 		SessionJobQueue& queue = *session->m_jobQueue;
 
-		std::span<Job> batch{worker.m_jobs.get(), m_maxJobsPerBatch};
+		std::span<Job> batch{ worker.m_jobs.get(), m_maxJobsPerBatch };
 
 		const std::size_t count = queue.DequeueBatch(batch);
 
@@ -469,7 +471,7 @@ namespace IOCPNetwork::Detail
 			bool cancelRemaining = false;
 
 			{
-				std::lock_guard<std::mutex> lock{session->m_mutex};
+				std::lock_guard<std::mutex> lock{ session->m_mutex };
 
 				if (session->m_state == ClientSession::State::Closing)
 				{
@@ -496,7 +498,7 @@ namespace IOCPNetwork::Detail
 		ReceiveProcessor* receiveProcessor = nullptr;
 
 		{
-			std::lock_guard<std::mutex> lock{session->m_mutex};
+			std::lock_guard<std::mutex> lock{ session->m_mutex };
 
 			receiveProcessor = session->m_receiveProcessor;
 		}
@@ -510,7 +512,7 @@ namespace IOCPNetwork::Detail
 		// FinishBatch 이후에는 현재 워커가 세션의 직렬 후처리를 계속하지 않는다.
 		if (queue.FinishBatch())
 		{
-			ReadyItem item{std::in_place_type<SessionReference>, std::move(reference)};
+			ReadyItem item{ std::in_place_type<SessionReference>, std::move(reference) };
 
 			Enqueue(std::move(item));
 
@@ -532,7 +534,7 @@ namespace IOCPNetwork::Detail
 			std::terminate();
 		}
 
-		JobCompletionScope completion{*session.m_jobQueue, job};
+		JobCompletionScope completion{ *session.m_jobQueue, job };
 
 		// 취소 대상도 completion의 소멸 경로에서 자원과 예산을 반환한다.
 		if (!session.TryBeginJob(job))
@@ -541,7 +543,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		// 실제로 실행하는 Job에 대해서만 현재 세션을 표시한다.
-		JobExecutionScope execution{session};
+		JobExecutionScope execution{ session };
 
 		try
 		{
@@ -581,7 +583,7 @@ namespace IOCPNetwork::Detail
 		{
 			// 서비스 예외가 워커 실행 루프 밖으로 전파되지 않게 한다.
 			// 현재 Job을 정리한 뒤 남은 일반 작업은 Closing 정책으로 취소한다.
-			session.BeginClose(DisconnectInfo{DisconnectReason::ServiceException, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::ServiceException, 0 });
 		}
 	}
 
@@ -599,7 +601,7 @@ namespace IOCPNetwork::Detail
 		DisconnectInfo disconnectInfo{};
 
 		{
-			std::lock_guard<std::mutex> lock{session->m_mutex};
+			std::lock_guard<std::mutex> lock{ session->m_mutex };
 
 			if (session->m_scheduler != this || session->m_state != ClientSession::State::Finalizing)
 			{

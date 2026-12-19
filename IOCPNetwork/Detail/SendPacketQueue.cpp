@@ -25,7 +25,7 @@ namespace IOCPNetwork::Detail
 		{
 			auto packets = std::make_unique<Packet[]>(capacity);
 
-			return std::unique_ptr<SendPacketQueue>{new SendPacketQueue(std::move(packets), capacity)};
+			return std::unique_ptr<SendPacketQueue>{ new SendPacketQueue(std::move(packets), capacity) };
 		}
 		catch (const std::bad_alloc&)
 		{

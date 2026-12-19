@@ -67,7 +67,7 @@ namespace IOCPNetwork::Detail
 		// 이번 시간 설정은 0으로 비활성화하지 않으며, 최대 하루까지 허용한다.
 		const auto isValidDuration = [](std::chrono::milliseconds duration) noexcept
 		{
-			return duration > std::chrono::milliseconds::zero() && duration <= std::chrono::hours{24};
+			return duration > std::chrono::milliseconds::zero() && duration <= std::chrono::hours{ 24 };
 		};
 
 		if (!isValidDuration(options.maintenanceInterval) || !isValidDuration(options.handshakeTimeout) ||

@@ -37,7 +37,7 @@ namespace IOCPNetwork::Detail
 				std::terminate();
 			}
 
-			return {1, GetPacketWireBytes(*packet).size()};
+			return { 1, GetPacketWireBytes(*packet).size() };
 		}
 
 		if (const auto* task = std::get_if<std::unique_ptr<SessionTask>>(&data))
@@ -48,7 +48,7 @@ namespace IOCPNetwork::Detail
 				std::terminate();
 			}
 
-			return {1, 0};
+			return { 1, 0 };
 		}
 
 		// 빈 Job이나 데이터 정리를 마친 Job에서는 예산을 읽을 수 없다.
@@ -85,7 +85,8 @@ namespace IOCPNetwork::Detail
 			auto jobs = std::make_unique<Job[]>(capacity);
 
 			return std::unique_ptr<SessionJobQueue>{
-			    new SessionJobQueue(std::move(jobs), capacity, maxPendingJobs, maxPendingPacketBytes)};
+				new SessionJobQueue(std::move(jobs), capacity, maxPendingJobs, maxPendingPacketBytes)
+			};
 		}
 		catch (const std::bad_alloc&)
 		{
@@ -122,7 +123,7 @@ namespace IOCPNetwork::Detail
 			return 0;
 		}
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		const std::size_t count = (std::min)(destination.size(), m_queuedCount);
 
@@ -171,7 +172,7 @@ namespace IOCPNetwork::Detail
 			return;
 		}
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		// 배치를 인출한 워커가 실행 예약을 유지한 상태에서 복원해야 한다.
 		if (!m_scheduled)
@@ -224,7 +225,7 @@ namespace IOCPNetwork::Detail
 			std::terminate();
 		}
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		if (!m_scheduled)
 		{
@@ -244,7 +245,7 @@ namespace IOCPNetwork::Detail
 
 	bool SessionJobQueue::FinishBatch() noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		if (!m_scheduled)
 		{
@@ -278,7 +279,7 @@ namespace IOCPNetwork::Detail
 
 	bool SessionJobQueue::IsIdle() const noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		return m_queuedCount == 0 && m_pendingJobCount == 0 && m_pendingPacketBytes == 0 && !m_scheduled;
 	}
@@ -336,7 +337,7 @@ namespace IOCPNetwork::Detail
 			packetBytes = GetPacketWireBytes(*packet).size();
 		}
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		// 연결 통지도 배열 슬롯 하나를 사용한다.
 		if (m_queuedCount == m_capacity)
@@ -399,6 +400,6 @@ namespace IOCPNetwork::Detail
 
 		m_scheduled = true;
 
-		return {JobEnqueueStatus::Queued, std::move(readySession)};
+		return { JobEnqueueStatus::Queued, std::move(readySession) };
 	}
 }

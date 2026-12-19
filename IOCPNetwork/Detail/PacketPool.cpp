@@ -53,7 +53,7 @@ namespace IOCPNetwork::Detail
 
 				std::destroy_at(segment);
 
-				::operator delete(static_cast<void*>(segment), std::align_val_t{PacketBlockAlignment});
+				::operator delete(static_cast<void*>(segment), std::align_val_t{ PacketBlockAlignment });
 
 				segment = next;
 			}
@@ -64,20 +64,20 @@ namespace IOCPNetwork::Detail
 	{
 		if (!IsSystemPacketId(packetId) && !IsServicePacketId(packetId))
 		{
-			return PacketWriterResult{PacketWriter{}, PacketError::InvalidPacketId};
+			return PacketWriterResult{ PacketWriter{}, PacketError::InvalidPacketId };
 		}
 
 		// 헤더 크기를 더하기 전에 본문 용량의 상한을 검사한다.
 		if (payloadCapacity > MaxPayloadSize)
 		{
-			return PacketWriterResult{PacketWriter{}, PacketError::PacketTooLarge};
+			return PacketWriterResult{ PacketWriter{}, PacketError::PacketTooLarge };
 		}
 
 		const auto sizeClassIndex = FindPacketSizeClass(PacketHeaderSize + payloadCapacity);
 
 		if (!sizeClassIndex.has_value())
 		{
-			return PacketWriterResult{PacketWriter{}, PacketError::PacketTooLarge};
+			return PacketWriterResult{ PacketWriter{}, PacketError::PacketTooLarge };
 		}
 
 		// 블록 대여 전에 기존 풀의 공유 소유권을 확보한다.
@@ -87,7 +87,7 @@ namespace IOCPNetwork::Detail
 
 		if (memory == nullptr)
 		{
-			return PacketWriterResult{PacketWriter{}, PacketError::NoMemory};
+			return PacketWriterResult{ PacketWriter{}, PacketError::NoMemory };
 		}
 
 		// 빈 메모리에 제어부를 생성한다. 본문 전체를 초기화하지는 않는다.
@@ -98,7 +98,7 @@ namespace IOCPNetwork::Detail
 		block->m_packetId = packetId;
 		block->m_sizeClassIndex = *sizeClassIndex;
 
-		return PacketWriterResult{PacketWriter{block}, PacketError::None};
+		return PacketWriterResult{ PacketWriter{ block }, PacketError::None };
 	}
 
 	PacketResult PacketPool::CreatePacket(PacketId packetId, std::span<const std::byte> payload)
@@ -107,7 +107,7 @@ namespace IOCPNetwork::Detail
 
 		if (!writerResult)
 		{
-			return PacketResult{Packet{}, writerResult.error};
+			return PacketResult{ Packet{}, writerResult.error };
 		}
 
 		const auto destination = writerResult.writer.GetWritablePayload();
@@ -231,7 +231,7 @@ namespace IOCPNetwork::Detail
 		// blockCount가 남은 예산으로 제한되어 있으므로 계산 결과도 예산 이하다.
 		const std::size_t segmentBytes = headerSize + blockCount * stride;
 
-		void* memory = ::operator new(segmentBytes, std::align_val_t{PacketBlockAlignment}, std::nothrow);
+		void* memory = ::operator new(segmentBytes, std::align_val_t{ PacketBlockAlignment }, std::nothrow);
 
 		if (memory == nullptr)
 		{
@@ -279,7 +279,7 @@ namespace IOCPNetwork::Detail
 
 		FreeBlock* block = std::construct_at(static_cast<FreeBlock*>(memory));
 
-		BlockBatch batch{block, block, 1};
+		BlockBatch batch{ block, block, 1 };
 
 		ReturnBatch(sizeClassIndex, batch);
 	}

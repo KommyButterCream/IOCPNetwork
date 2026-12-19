@@ -54,7 +54,7 @@ namespace IOCPNetwork
 
 	ConnectionId ClientSession::GetConnectionId() const noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		return m_connectionId;
 	}
@@ -80,7 +80,7 @@ namespace IOCPNetwork
 		DWORD cancelError = ERROR_SUCCESS;
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			switch (m_state)
 			{
@@ -175,7 +175,7 @@ namespace IOCPNetwork
 		if (cancelError != ERROR_SUCCESS)
 		{
 			// 취소 요청 자체가 실패하면 기존 즉시 종료 경로로 정리한다.
-			BeginClose(DisconnectInfo{DisconnectReason::TransportError, static_cast<std::uint32_t>(cancelError)});
+			BeginClose(DisconnectInfo{ DisconnectReason::TransportError, static_cast<std::uint32_t>(cancelError) });
 
 			return;
 		}
@@ -234,7 +234,7 @@ namespace IOCPNetwork
 		bool peerSendClosed = false;
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			if (m_sendShutdownStarted)
 			{
@@ -271,7 +271,7 @@ namespace IOCPNetwork
 		{
 			// BeginClose가 같은 락을 사용하므로 락 밖에서 호출한다.
 			// Draining 진입 때 확정한 최초 종료 사유는 기존 정책대로 유지된다.
-			BeginClose(DisconnectInfo{DisconnectReason::TransportError, static_cast<std::uint32_t>(errorCode)});
+			BeginClose(DisconnectInfo{ DisconnectReason::TransportError, static_cast<std::uint32_t>(errorCode) });
 
 			return;
 		}
@@ -365,7 +365,7 @@ namespace IOCPNetwork
 		Packet pendingReceivePacket;
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 상태와 기한을 보호하는 락을 획득한 뒤 현재 시각을 구한다.
 			if (timeoutOptions != nullptr)
@@ -380,7 +380,7 @@ namespace IOCPNetwork
 				}
 
 				// 자체 기한 초과이므로 운영체제 오류 코드는 없다.
-				info = DisconnectInfo{*timeoutReason, 0, *timeoutReason == DisconnectReason::ShutdownTimeout};
+				info = DisconnectInfo{ *timeoutReason, 0, *timeoutReason == DisconnectReason::ShutdownTimeout };
 			}
 
 			switch (m_state)
@@ -569,7 +569,7 @@ namespace IOCPNetwork
 			return false;
 		}
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		// 풀에서 대여한 연결 준비 상태에서 한 번만 소켓을 인수한다.
 		if (m_pool == nullptr || m_state != State::Preparing || m_socket)
@@ -605,7 +605,7 @@ namespace IOCPNetwork
 		// 락보다 먼저 선언하여 함수 반환 시 락이 풀린 뒤 참조가 반환되게 한다.
 		Detail::SessionReference failedReference;
 
-		std::unique_lock<std::mutex> lock{m_mutex};
+		std::unique_lock<std::mutex> lock{ m_mutex };
 
 		// 정상 통신 또는 송신 종료 후 FIN 대기 수신을 허용한다.
 		const bool waitingForPeerClose = m_state == State::Draining && m_sendShutdownStarted && m_receiveDrained;
@@ -691,7 +691,7 @@ namespace IOCPNetwork
 
 		lock.unlock();
 
-		BeginClose(DisconnectInfo{DisconnectReason::TransportError, static_cast<std::uint32_t>(errorCode)});
+		BeginClose(DisconnectInfo{ DisconnectReason::TransportError, static_cast<std::uint32_t>(errorCode) });
 
 		lock.lock();
 
@@ -712,10 +712,10 @@ namespace IOCPNetwork
 		bool drainRequired = false;
 		std::chrono::steady_clock::time_point drainDeadline{};
 
-		DisconnectInfo closeInfo{DisconnectReason::TransportError, 0};
+		DisconnectInfo closeInfo{ DisconnectReason::TransportError, 0 };
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 이 세션에서 발행한 수신 작업의 완료인지 확인한다.
 			if (completion.m_completionKey != reinterpret_cast<ULONG_PTR>(this) ||
@@ -764,8 +764,10 @@ namespace IOCPNetwork
 				if (completion.m_errorCode != ERROR_SUCCESS)
 				{
 					// 오류 완료는 FIN이 아니다. 정상 배출을 중단하고 정리한다.
-					closeInfo = DisconnectInfo{DisconnectReason::TransportError,
-					    static_cast<std::uint32_t>(completion.m_errorCode)};
+					closeInfo = DisconnectInfo{
+						DisconnectReason::TransportError,
+						static_cast<std::uint32_t>(completion.m_errorCode),
+					};
 
 					m_receiveResumeRequested = false;
 
@@ -793,7 +795,7 @@ namespace IOCPNetwork
 					}
 
 					// 준비 단계의 FIN은 서비스 연결 실패로 즉시 정리한다.
-					closeInfo = DisconnectInfo{DisconnectReason::PeerClosed, 0};
+					closeInfo = DisconnectInfo{ DisconnectReason::PeerClosed, 0 };
 
 					closeRequired = !drainRequired;
 				}
@@ -831,7 +833,7 @@ namespace IOCPNetwork
 			BeginClose(closeInfo);
 
 			{
-				std::lock_guard<std::mutex> lock{m_mutex};
+				std::lock_guard<std::mutex> lock{ m_mutex };
 
 				// Closing 전환 후에만 수신 처리의 독점 상태를 해제한다.
 				m_receiveActive = false;
@@ -848,11 +850,11 @@ namespace IOCPNetwork
 
 	ClientSession::ReceivePacketResult ClientSession::ReadReceivedPacket(Detail::PacketPool& packetPool) noexcept
 	{
-		DisconnectInfo closeInfo{DisconnectReason::TransportError, 0};
+		DisconnectInfo closeInfo{ DisconnectReason::TransportError, 0 };
 
 		try
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// I/O 참조를 지역으로 인수한 수신 후처리에서만 호출한다.
 			if (!m_receiveActive || m_receiveReference || !m_recvPacketBuffer)
@@ -862,7 +864,7 @@ namespace IOCPNetwork
 
 			if (m_state == State::Closing)
 			{
-				return {ReceivePacketStatus::Stopped, {}};
+				return { ReceivePacketStatus::Stopped, {} };
 			}
 
 			if (m_state != State::Preparing && m_state != State::Ready && m_state != State::Draining)
@@ -873,13 +875,13 @@ namespace IOCPNetwork
 			if (m_state == State::Draining && m_receiveDrained)
 			{
 				// FIN 대기 중 받은 데이터는 서비스 패킷으로 추출하지 않는다.
-				return {ReceivePacketStatus::Drained, {}};
+				return { ReceivePacketStatus::Drained, {} };
 			}
 
 			// 앞선 패킷을 건너뛰고 다음 패킷을 추출하지 않는다.
 			if (m_pendingReceivePacket)
 			{
-				return {ReceivePacketStatus::Paused, {}};
+				return { ReceivePacketStatus::Paused, {} };
 			}
 
 			auto result = m_recvPacketBuffer->ExtractPacket(packetPool);
@@ -893,7 +895,7 @@ namespace IOCPNetwork
 					m_receiveDeadline = std::chrono::steady_clock::now() + m_receiveTimeout;
 				}
 
-				return {ReceivePacketStatus::Complete, std::move(result.m_packet)};
+				return { ReceivePacketStatus::Complete, std::move(result.m_packet) };
 			}
 
 			case Detail::PacketExtractStatus::NeedMoreData: {
@@ -905,10 +907,10 @@ namespace IOCPNetwork
 
 					m_receiveDrained = true;
 
-					return {ReceivePacketStatus::Drained, {}};
+					return { ReceivePacketStatus::Drained, {} };
 				}
 
-				return {ReceivePacketStatus::NeedMoreData, {}};
+				return { ReceivePacketStatus::NeedMoreData, {} };
 			}
 
 			case Detail::PacketExtractStatus::InvalidPacketId:
@@ -947,7 +949,7 @@ namespace IOCPNetwork
 		// BeginClose는 내부에서 세션 락을 사용하므로 락 밖에서 호출한다.
 		BeginClose(closeInfo);
 
-		return {ReceivePacketStatus::Failed, {}};
+		return { ReceivePacketStatus::Failed, {} };
 	}
 
 	ClientSession::ReceivedPacketEnqueueResult ClientSession::EnqueueReceivedPacket(Packet&& packet) noexcept
@@ -959,7 +961,7 @@ namespace IOCPNetwork
 		}
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 수신 후처리 하나만 패킷 추출과 접수를 진행해야 한다.
 			if (!m_receiveActive || m_receiveReference || m_pendingReceivePacket)
@@ -969,14 +971,14 @@ namespace IOCPNetwork
 		}
 
 		// 완료 후처리용 참조와 별도로 Job이 사용할 참조를 확보한다.
-		Detail::Job job{AcquireReference(), std::move(packet)};
+		Detail::Job job{ AcquireReference(), std::move(packet) };
 
 		const auto result = EnqueueJob(std::move(job), nullptr, JobEnqueueSource::ReceivedPacket);
 
 		switch (result)
 		{
 		case EnqueueJobResult::Queued: {
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 접수 이후 종료가 시작됐다면 종료 경로의 초기화 상태를 유지한다.
 			if (m_state == State::Ready && m_receivePausedAt.has_value())
@@ -1007,7 +1009,7 @@ namespace IOCPNetwork
 		}
 
 		case EnqueueJobResult::QueueFull: {
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// Draining에서는 보관을 유지하고, 즉시 종료로 전환됐다면 폐기한다.
 			if (m_state != State::Ready && m_state != State::Draining)
@@ -1036,7 +1038,7 @@ namespace IOCPNetwork
 
 		case EnqueueJobResult::NotReady: {
 			// 서비스 통신 준비 전에 받은 서비스 패킷은 허용하지 않는다.
-			BeginClose(DisconnectInfo{DisconnectReason::ProtocolError, 0});
+			BeginClose(DisconnectInfo{ DisconnectReason::ProtocolError, 0 });
 
 			return ReceivedPacketEnqueueResult::Failed;
 		}
@@ -1051,7 +1053,7 @@ namespace IOCPNetwork
 
 	Detail::SessionReference ClientSession::TryBeginReceiveResume() noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		if (m_state != State::Ready && m_state != State::Draining)
 		{
@@ -1099,7 +1101,7 @@ namespace IOCPNetwork
 		Packet packet;
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 재개 후처리의 독점 상태를 확보한 경로에서만 호출한다.
 			if (!m_receiveActive || m_receiveReference)
@@ -1133,7 +1135,7 @@ namespace IOCPNetwork
 		bool closeAfterReceive = false;
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			// 완료 후처리 중에는 I/O 참조가 멤버가 아닌 호출자에게 있어야 한다.
 			if (!m_receiveActive || m_receiveReference)
@@ -1208,7 +1210,7 @@ namespace IOCPNetwork
 
 		const std::size_t packetSize = Detail::GetPacketWireBytes(packet).size();
 
-		std::unique_lock<std::mutex> lock{m_mutex};
+		std::unique_lock<std::mutex> lock{ m_mutex };
 
 		switch (m_state)
 		{
@@ -1298,7 +1300,7 @@ namespace IOCPNetwork
 		// 락보다 먼저 선언하여 락이 풀린 뒤 실패한 I/O 참조를 반환한다.
 		Detail::SessionReference failedReference;
 
-		std::unique_lock<std::mutex> lock{m_mutex};
+		std::unique_lock<std::mutex> lock{ m_mutex };
 
 		// 정상 종료 중에도 이미 접수한 송신은 계속 처리할 수 있다.
 		if ((m_state != State::Preparing && m_state != State::Ready && m_state != State::Draining) || !m_socket)
@@ -1387,7 +1389,7 @@ namespace IOCPNetwork
 
 		lock.unlock();
 
-		BeginClose(DisconnectInfo{DisconnectReason::TransportError, static_cast<std::uint32_t>(errorCode)});
+		BeginClose(DisconnectInfo{ DisconnectReason::TransportError, static_cast<std::uint32_t>(errorCode) });
 
 		lock.lock();
 
@@ -1406,10 +1408,10 @@ namespace IOCPNetwork
 
 		bool closeRequired = false;
 
-		DisconnectInfo closeInfo{DisconnectReason::TransportError, 0};
+		DisconnectInfo closeInfo{ DisconnectReason::TransportError, 0 };
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			if (completion.m_completionKey != reinterpret_cast<ULONG_PTR>(this) ||
 			    &completion.m_operation != &m_sendOperation ||
@@ -1488,7 +1490,7 @@ namespace IOCPNetwork
 			BeginClose(closeInfo);
 
 			{
-				std::lock_guard<std::mutex> lock{m_mutex};
+				std::lock_guard<std::mutex> lock{ m_mutex };
 
 				// 실패 완료도 도착했으므로 배치와 대기 큐를 정리할 수 있다.
 				m_sendActive = false;
@@ -1547,7 +1549,7 @@ namespace IOCPNetwork
 			return false;
 		}
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		if (m_state != State::Preparing || !m_socket || m_handshake.m_phase != HandshakePhase::None)
 		{
@@ -1559,7 +1561,7 @@ namespace IOCPNetwork
 			return false;
 		}
 
-		m_handshake = HandshakeProgress{phase, deadline};
+		m_handshake = HandshakeProgress{ phase, deadline };
 
 		return true;
 	}
@@ -1591,7 +1593,7 @@ namespace IOCPNetwork
 		Detail::JobEnqueueResult result;
 
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			if (!m_jobQueue || m_scheduler == nullptr)
 			{
@@ -1704,7 +1706,7 @@ namespace IOCPNetwork
 
 		if (result.m_readySession)
 		{
-			Detail::ReadyItem item{std::in_place_type<Detail::SessionReference>, std::move(result.m_readySession)};
+			Detail::ReadyItem item{ std::in_place_type<Detail::SessionReference>, std::move(result.m_readySession) };
 
 			// 세션 락을 놓은 뒤 실행 책임을 스케줄러에 전달한다.
 			m_scheduler->Enqueue(std::move(item));
@@ -1722,7 +1724,7 @@ namespace IOCPNetwork
 
 		const bool isConnectNotify = std::holds_alternative<Detail::ConnectedNotification>(job.GetData());
 
-		std::lock_guard<std::mutex> lock{m_mutex};
+		std::lock_guard<std::mutex> lock{ m_mutex };
 
 		switch (m_state)
 		{
@@ -1760,7 +1762,7 @@ namespace IOCPNetwork
 			if (m_referenceCount
 			        .compare_exchange_weak(count, count + 1, std::memory_order_relaxed, std::memory_order_relaxed))
 			{
-				return Detail::SessionReference{this};
+				return Detail::SessionReference{ this };
 			}
 		}
 	}
@@ -1786,7 +1788,7 @@ namespace IOCPNetwork
 
 		// 마지막 사용 참조를 반환한 경로만 최종 마무리 상태로 전환한다.
 		{
-			std::lock_guard<std::mutex> lock{m_mutex};
+			std::lock_guard<std::mutex> lock{ m_mutex };
 
 			if (m_state != State::Closing || m_pool == nullptr || m_connectionReference)
 			{
@@ -1799,7 +1801,7 @@ namespace IOCPNetwork
 			pool = m_pool;
 
 			// 참조를 다시 늘리지 않고 최종 마무리 책임을 만든다.
-			finalization = Detail::SessionFinalization{*pool, *this, m_connectionId};
+			finalization = Detail::SessionFinalization{ *pool, *this, m_connectionId };
 		}
 
 		// 최종 항목의 전달은 세션 락을 해제한 뒤 수행한다.
@@ -1898,7 +1900,7 @@ namespace IOCPNetwork::Detail
 			ReceiveProcessor* receiveProcessor = nullptr;
 
 			{
-				std::lock_guard<std::mutex> lock{session->m_mutex};
+				std::lock_guard<std::mutex> lock{ session->m_mutex };
 
 				receiveProcessor = session->m_receiveProcessor;
 			}

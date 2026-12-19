@@ -87,8 +87,10 @@ namespace IOCPNetwork
 
 		const std::size_t payloadSize = static_cast<std::size_t>(block.m_packetSize) - PacketHeaderSize;
 
-		return PacketView{block.m_packetId,
-		    std::span<const std::byte>{block.GetWireData() + PacketHeaderSize, payloadSize}};
+		return PacketView{
+			block.m_packetId,
+			std::span<const std::byte>{ block.GetWireData() + PacketHeaderSize, payloadSize },
+		};
 	}
 
 	void Packet::Reset() noexcept
@@ -119,6 +121,6 @@ namespace IOCPNetwork::Detail
 
 		const PacketBlock& block = *packet.m_block;
 
-		return {block.GetWireData(), static_cast<std::size_t>(block.m_packetSize)};
+		return { block.GetWireData(), static_cast<std::size_t>(block.m_packetSize) };
 	}
 }

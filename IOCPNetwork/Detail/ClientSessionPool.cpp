@@ -55,7 +55,7 @@ namespace IOCPNetwork::Detail
 			freeIndices.reserve(capacity);
 
 			// private 생성자에 접근할 수 있는 풀의 멤버 함수에서 직접 생성한다.
-			auto sessions = std::unique_ptr<ClientSession[]>{new ClientSession[capacity]};
+			auto sessions = std::unique_ptr<ClientSession[]>{ new ClientSession[capacity] };
 
 			// 풀이 공개되기 전에 모든 세션의 Job·송수신 저장소를 확보한다.
 			for (std::uint32_t index = 0; index < capacity; ++index)
@@ -79,12 +79,14 @@ namespace IOCPNetwork::Detail
 				freeIndices.push_back(remaining - 1);
 			}
 
-			return std::unique_ptr<ClientSessionPool>{new ClientSessionPool(
-			    std::move(sessions),
-			    std::move(freeIndices),
-			    capacity,
-			    finalizationHandler,
-			    finalizationContext)};
+			return std::unique_ptr<ClientSessionPool>{
+				new ClientSessionPool(
+				    std::move(sessions),
+				    std::move(freeIndices),
+				    capacity,
+				    finalizationHandler,
+				    finalizationContext),
+			};
 		}
 		catch (const std::bad_alloc&)
 		{
@@ -123,7 +125,7 @@ namespace IOCPNetwork::Detail
 
 	SessionReference ClientSessionPool::AcquireSession() noexcept
 	{
-		std::lock_guard<std::mutex> poolLock{m_mutex};
+		std::lock_guard<std::mutex> poolLock{ m_mutex };
 
 		if (m_freeIndices.empty())
 		{
@@ -141,7 +143,7 @@ namespace IOCPNetwork::Detail
 
 		ClientSession& session = m_sessions[index];
 
-		std::lock_guard<std::mutex> sessionLock{session.m_mutex};
+		std::lock_guard<std::mutex> sessionLock{ session.m_mutex };
 
 		// 빈 인덱스 스택에는 정리가 완료된 세션만 들어 있어야 한다.
 		if (session.m_state != ClientSession::State::Free ||
@@ -152,7 +154,7 @@ namespace IOCPNetwork::Detail
 
 		m_freeIndices.pop_back();
 
-		session.m_connectionId = ConnectionId{index, generation};
+		session.m_connectionId = ConnectionId{ index, generation };
 
 		session.m_state = ClientSession::State::Preparing;
 
@@ -160,7 +162,7 @@ namespace IOCPNetwork::Detail
 		session.m_referenceCount.store(1, std::memory_order_relaxed);
 
 		// 최초 참조 하나의 반환 책임을 연결 유지용 참조에 맡긴다.
-		session.m_connectionReference = SessionReference{&session};
+		session.m_connectionReference = SessionReference{ &session };
 
 		// 호출자가 초기화 작업을 마칠 때까지 사용할 별도 참조를 확보한다.
 		return session.AcquireReference();
@@ -174,11 +176,11 @@ namespace IOCPNetwork::Detail
 			return {};
 		}
 
-		std::lock_guard<std::mutex> poolLock{m_mutex};
+		std::lock_guard<std::mutex> poolLock{ m_mutex };
 
 		ClientSession& session = m_sessions[id.index];
 
-		std::lock_guard<std::mutex> sessionLock{session.m_mutex};
+		std::lock_guard<std::mutex> sessionLock{ session.m_mutex };
 
 		// 같은 배열 위치라도 다른 연결로 재대여됐다면 거절한다.
 		if (session.m_connectionId != id)
@@ -214,11 +216,11 @@ namespace IOCPNetwork::Detail
 			return {};
 		}
 
-		std::lock_guard<std::mutex> poolLock{m_mutex};
+		std::lock_guard<std::mutex> poolLock{ m_mutex };
 
 		ClientSession& session = m_sessions[index];
 
-		std::lock_guard<std::mutex> sessionLock{session.m_mutex};
+		std::lock_guard<std::mutex> sessionLock{ session.m_mutex };
 
 		switch (session.m_state)
 		{
@@ -261,7 +263,7 @@ namespace IOCPNetwork::Detail
 			return false;
 		}
 
-		std::unique_lock<std::mutex> lock{m_mutex};
+		std::unique_lock<std::mutex> lock{ m_mutex };
 
 		return m_returnedCondition.wait_for(
 		    lock,
@@ -274,7 +276,7 @@ namespace IOCPNetwork::Detail
 
 	void ClientSessionPool::WaitUntilAllReturned() noexcept
 	{
-		std::unique_lock<std::mutex> lock{m_mutex};
+		std::unique_lock<std::mutex> lock{ m_mutex };
 
 		m_returnedCondition.wait(
 		    lock,
@@ -293,7 +295,7 @@ namespace IOCPNetwork::Detail
 
 	void ClientSessionPool::ReturnSession(ClientSession& session, ConnectionId expectedId) noexcept
 	{
-		std::lock_guard<std::mutex> poolLock{m_mutex};
+		std::lock_guard<std::mutex> poolLock{ m_mutex };
 
 		// 이 풀의 해당 슬롯을 반환하는 요청인지 먼저 확인한다.
 		if (!expectedId.IsValid() || expectedId.index >= m_capacity || &session != &m_sessions[expectedId.index])
@@ -301,7 +303,7 @@ namespace IOCPNetwork::Detail
 			std::terminate();
 		}
 
-		std::lock_guard<std::mutex> sessionLock{session.m_mutex};
+		std::lock_guard<std::mutex> sessionLock{ session.m_mutex };
 
 		// 같은 연결의 최종 마무리가 끝난 경우에만 반환할 수 있다.
 		if (session.m_connectionId != expectedId || session.m_state != ClientSession::State::Finalizing ||

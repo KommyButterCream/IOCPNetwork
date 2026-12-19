@@ -79,7 +79,7 @@ namespace IOCPNetwork::Detail
 		LPFN_CONNECTEX m_connectEx = nullptr;
 
 		// Connect 한 건의 작업 저장소다. 완료 회수 전에는 재사용하지 않는다.
-		IOOperation m_connectOperation{IOOperationType::Connect};
+		IOOperation m_connectOperation{ IOOperationType::Connect };
 
 		// 연결 준비부터 Connect 완료 후처리까지 세션의 재대여를 막는다.
 		SessionReference m_connectReference;

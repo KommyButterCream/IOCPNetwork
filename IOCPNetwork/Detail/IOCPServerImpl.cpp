@@ -49,7 +49,7 @@ namespace IOCPNetwork::Detail
 
 		if (ValidateOptions(options) != OptionsError::None)
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		// 문자열을 가진 ServerOptions 전체 대신 공통 실행 설정만 복사한다.
@@ -122,7 +122,7 @@ namespace IOCPNetwork::Detail
 		// 새 발행을 차단하고 배열에 접근하는 재시도 스레드를 먼저 합류시킨다.
 		StopAcceptRetryWorker();
 
-		std::unique_lock<std::mutex> lock{m_acceptMutex};
+		std::unique_lock<std::mutex> lock{ m_acceptMutex };
 
 		// 리슨 소켓을 닫아 새 접속 수락을 중단한다.
 		if (!m_listenSocket.Close())
@@ -180,7 +180,7 @@ namespace IOCPNetwork::Detail
 
 		if (options.bindAddress.empty() || options.port == 0)
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		sockaddr_in address{};
@@ -190,14 +190,14 @@ namespace IOCPNetwork::Detail
 		// 이번 서버 구현은 숫자로 표현한 IPv4 주소를 사용한다.
 		if (::InetPtonA(AF_INET, options.bindAddress.c_str(), &address.sin_addr) != 1)
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
-		SocketHandle listener{::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED)};
+		SocketHandle listener{ ::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED) };
 
 		if (!listener)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		// 다른 소켓과 같은 주소·포트를 공유하지 않도록 bind 전에 설정한다.
@@ -212,18 +212,18 @@ namespace IOCPNetwork::Detail
 		        reinterpret_cast<const char*>(&exclusiveAddressUse),
 		        static_cast<int>(sizeof(exclusiveAddressUse))) == SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		if (::bind(listener.Get(), reinterpret_cast<const sockaddr*>(&address), static_cast<int>(sizeof(address))) ==
 		    SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		if (::listen(listener.Get(), SOMAXCONN) == SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		LPFN_ACCEPTEX acceptEx = nullptr;
@@ -241,12 +241,12 @@ namespace IOCPNetwork::Detail
 		        nullptr,
 		        nullptr) == SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		if (acceptEx == nullptr || bytesReturned != sizeof(acceptEx))
 		{
-			return {StartError::TransportStartFailed, WSAEOPNOTSUPP};
+			return { StartError::TransportStartFailed, WSAEOPNOTSUPP };
 		}
 
 		LPFN_GETACCEPTEXSOCKADDRS getAcceptExSockaddrs = nullptr;
@@ -265,12 +265,12 @@ namespace IOCPNetwork::Detail
 		        nullptr,
 		        nullptr) == SOCKET_ERROR)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		if (getAcceptExSockaddrs == nullptr || bytesReturned != sizeof(getAcceptExSockaddrs))
 		{
-			return {StartError::TransportStartFailed, WSAEOPNOTSUPP};
+			return { StartError::TransportStartFailed, WSAEOPNOTSUPP };
 		}
 
 		// 모든 준비가 끝난 뒤 실패하지 않는 대입만 수행한다.
@@ -301,7 +301,7 @@ namespace IOCPNetwork::Detail
 			if (!AssociateTransportSocket(m_listenSocket.Get(), completionKey))
 			{
 				// 현재 공통 등록 API는 상세 오류를 반환하지 않는다.
-				return {StartError::TransportStartFailed, 0};
+				return { StartError::TransportStartFailed, 0 };
 			}
 
 			// 등록 이후에는 실패하지 않는 소유권 이전만 수행한다.
@@ -311,14 +311,14 @@ namespace IOCPNetwork::Detail
 		}
 		catch (const std::bad_alloc&)
 		{
-			return {StartError::NoMemory, 0};
+			return { StartError::NoMemory, 0 };
 		}
 	}
 
 	StartResult IOCPServerImpl::PostInitialAccepts() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_acceptMutex};
+			std::lock_guard<std::mutex> lock{ m_acceptMutex };
 
 			// 역할별 시작 경로에서 배열 준비 후 한 번만 호출한다.
 			if (!m_acceptSessions || !m_listenSocket || !m_acceptEx || m_acceptPostingEnabled || m_acceptIOCount != 0)
@@ -335,7 +335,7 @@ namespace IOCPNetwork::Detail
 
 			if (!result)
 			{
-				std::lock_guard<std::mutex> lock{m_acceptMutex};
+				std::lock_guard<std::mutex> lock{ m_acceptMutex };
 
 				// 먼저 접수된 작업은 남아 있다.
 				// 호출자는 시작 실패 복구 경로에서 취소하고 완료를 회수한다.
@@ -351,7 +351,7 @@ namespace IOCPNetwork::Detail
 
 	StartResult IOCPServerImpl::StartAcceptRetryWorker() noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_acceptMutex};
+		std::lock_guard<std::mutex> lock{ m_acceptMutex };
 
 		if (!m_acceptPostingEnabled || !m_acceptSessions || m_acceptRetryThread.joinable())
 		{
@@ -361,7 +361,7 @@ namespace IOCPNetwork::Detail
 #if defined(IOCPNETWORK_TESTING)
 		if (AcceptTestHooks::FailRetryWorker())
 		{
-			return {StartError::WorkerStartFailed, 0};
+			return { StartError::WorkerStartFailed, 0 };
 		}
 #endif
 		try
@@ -372,18 +372,18 @@ namespace IOCPNetwork::Detail
 		}
 		catch (const std::system_error&)
 		{
-			return {StartError::WorkerStartFailed, 0};
+			return { StartError::WorkerStartFailed, 0 };
 		}
 		catch (const std::bad_alloc&)
 		{
-			return {StartError::NoMemory, 0};
+			return { StartError::NoMemory, 0 };
 		}
 	}
 
 	void IOCPServerImpl::StopAcceptRetryWorker() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_acceptMutex};
+			std::lock_guard<std::mutex> lock{ m_acceptMutex };
 
 			// 완료 워커의 재등록과 재시도 스레드의 발행을 함께 차단한다.
 			m_acceptPostingEnabled = false;
@@ -408,13 +408,13 @@ namespace IOCPNetwork::Detail
 	{
 		EngineExecutionScope executionScope;
 
-		std::unique_lock<std::mutex> lock{m_acceptMutex};
+		std::unique_lock<std::mutex> lock{ m_acceptMutex };
 
 		while (m_acceptPostingEnabled)
 		{
 			const bool stopping = m_acceptRetryWake.wait_for(
 			    lock,
-			    std::chrono::milliseconds{100},
+			    std::chrono::milliseconds{ 100 },
 			    [this]
 			    {
 				    return !m_acceptPostingEnabled;
@@ -453,7 +453,7 @@ namespace IOCPNetwork::Detail
 		// 종료 또는 시작 실패 복구가 시작되면 새 작업을 발행하지 않는다.
 		if (!m_acceptPostingEnabled)
 		{
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(WSA_OPERATION_ABORTED)};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(WSA_OPERATION_ABORTED) };
 		}
 
 		// 리슨 준비와 수락용 소켓 생성이 끝난 상태에서 호출한다.
@@ -469,13 +469,13 @@ namespace IOCPNetwork::Detail
 			std::terminate();
 		}
 
-		SocketHandle socket{::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED)};
+		SocketHandle socket{ ::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED) };
 
 		if (!socket)
 		{
 			session.m_state = AcceptSession::State::RetryPending;
 
-			return {StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError())};
+			return { StartError::TransportStartFailed, static_cast<std::uint32_t>(::WSAGetLastError()) };
 		}
 
 		session.m_acceptSocket = std::move(socket);
@@ -527,7 +527,7 @@ namespace IOCPNetwork::Detail
 					m_acceptCompleted.notify_all();
 				}
 
-				return {StartError::TransportStartFailed, static_cast<std::uint32_t>(error)};
+				return { StartError::TransportStartFailed, static_cast<std::uint32_t>(error) };
 			}
 		}
 
@@ -564,7 +564,7 @@ namespace IOCPNetwork::Detail
 		{
 			// 취소와 일반 실패 모두 연결 세션으로 인계하지 않는다.
 			// 종료 경로가 이미 닫혔다면 Close는 그대로 성공한다.
-			std::lock_guard<std::mutex> lock{m_acceptMutex};
+			std::lock_guard<std::mutex> lock{ m_acceptMutex };
 
 			if (!acceptSession.m_acceptSocket.Close())
 			{
@@ -631,7 +631,7 @@ namespace IOCPNetwork::Detail
 		sockaddr_in remote{};
 
 		{
-			std::lock_guard<std::mutex> lock{m_acceptMutex};
+			std::lock_guard<std::mutex> lock{ m_acceptMutex };
 
 			// 종료 경로가 먼저 소켓을 정리했을 수 있다.
 			if (!session.m_acceptSocket)

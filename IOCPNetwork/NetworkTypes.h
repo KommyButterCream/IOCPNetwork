@@ -18,7 +18,7 @@ namespace IOCPNetwork
 		None,
 		InvalidOptions,                 // 설정값이 유효하지 않음
 		AlreadyRunning,                 // 이미 실행 중
-		Busy,		             // 시작 또는 종료가 진행 중
+		Busy,         // 시작 또는 종료가 진행 중
 		NoMemory,                 // 메모리 확보 실패
 		WinsockInitializationFailed,    // Winsock 초기화 실패
 		ResourceInitializationFailed,   // IOCP 등 공통 자원 생성 실패

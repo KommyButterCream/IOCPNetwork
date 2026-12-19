@@ -49,7 +49,8 @@ namespace IOCPNetwork::Detail
 			auto buffers = std::make_unique<WSABUF[]>(maxPackets);
 
 			return std::unique_ptr<SendPacketBatch>{
-			    new SendPacketBatch(std::move(packets), std::move(buffers), maxPackets, maxBytes)};
+				new SendPacketBatch(std::move(packets), std::move(buffers), maxPackets, maxBytes)
+			};
 		}
 		catch (const std::bad_alloc&)
 		{
@@ -129,7 +130,7 @@ namespace IOCPNetwork::Detail
 			return {};
 		}
 
-		return {m_buffers.get() + m_firstPending, m_packetCount - m_firstPending};
+		return { m_buffers.get() + m_firstPending, m_packetCount - m_firstPending };
 	}
 
 	SendBatchCommitResult SendPacketBatch::CommitSentBytes(std::size_t bytesSent) noexcept
@@ -180,7 +181,7 @@ namespace IOCPNetwork::Detail
 			Clear();
 		}
 
-		return {true, completedPackets};
+		return { true, completedPackets };
 	}
 
 	void SendPacketBatch::Clear() noexcept

@@ -23,7 +23,7 @@ namespace IOCPNetwork::Detail
 	struct alignas(16) PacketBlock
 	{
 		// Writer 또는 Packet이 가진 소유 참조 수.
-		std::atomic<std::size_t> m_referenceCount{1};
+		std::atomic<std::size_t> m_referenceCount{ 1 };
 
 		// 블록 반환이 끝날 때까지 원래 풀의 수명을 유지한다.
 		std::shared_ptr<PacketPool> m_pool;

@@ -44,7 +44,7 @@ namespace IOCPNetwork::Detail
 
 	HandlerRegistrationResult IOCPBaseImpl::RegisterPacketHandler(PacketId packetId, PacketHandler handler) noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_stateMutex};
+		std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 		if (m_state != State::Stopped || m_stopWaiterCount != 0)
 		{
@@ -81,7 +81,7 @@ namespace IOCPNetwork::Detail
 	bool IOCPBaseImpl::SetConnectionEvents(ConnectionEvents events) noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Stopped || m_stopWaiterCount != 0)
 			{
@@ -104,7 +104,7 @@ namespace IOCPNetwork::Detail
 
 		if (!result)
 		{
-			return {Packet{}, result.error};
+			return { Packet{}, result.error };
 		}
 
 		if (!payload.empty())
@@ -121,22 +121,22 @@ namespace IOCPNetwork::Detail
 	{
 		if (!IsServicePacketId(packetId))
 		{
-			return {PacketWriter{}, PacketError::InvalidPacketId};
+			return { PacketWriter{}, PacketError::InvalidPacketId };
 		}
 
 		if (payloadCapacity > MaxPayloadSize)
 		{
-			return {PacketWriter{}, PacketError::PacketTooLarge};
+			return { PacketWriter{}, PacketError::PacketTooLarge };
 		}
 
 		std::shared_ptr<PacketPool> pool;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Running && m_state != State::Stopping)
 			{
-				return {PacketWriter{}, PacketError::InvalidState};
+				return { PacketWriter{}, PacketError::InvalidState };
 			}
 
 			// 종료 경로가 엔진의 소유권을 놓아도 생성 중에는 풀을 유지한다.
@@ -145,7 +145,7 @@ namespace IOCPNetwork::Detail
 
 		if (!pool)
 		{
-			return {PacketWriter{}, PacketError::InvalidState};
+			return { PacketWriter{}, PacketError::InvalidState };
 		}
 
 		try
@@ -154,7 +154,7 @@ namespace IOCPNetwork::Detail
 		}
 		catch (const std::bad_alloc&)
 		{
-			return {PacketWriter{}, PacketError::NoMemory};
+			return { PacketWriter{}, PacketError::NoMemory };
 		}
 	}
 
@@ -196,7 +196,7 @@ namespace IOCPNetwork::Detail
 			// 원본 함수를 넣지 않고 빈 함수 객체의 저장소만 확보한다.
 			auto taskStorage = std::make_unique<SessionTask>();
 
-			Job job{std::move(reference), std::move(taskStorage)};
+			Job job{ std::move(reference), std::move(taskStorage) };
 
 			// 큐가 접수를 확정할 때만 Task를 빈 저장소로 넘긴다.
 			const auto result = session->EnqueueJob(std::move(job), &task);
@@ -242,7 +242,7 @@ namespace IOCPNetwork::Detail
 		std::chrono::steady_clock::time_point deadline{};
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Running || !m_sessionPool)
 			{
@@ -261,7 +261,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		// 재개 처리 등이 다른 락을 사용할 수 있으므로 상태 락 밖에서 호출한다.
-		reference.Get()->BeginDrain(DisconnectInfo{DisconnectReason::LocalRequest, 0}, deadline);
+		reference.Get()->BeginDrain(DisconnectInfo{ DisconnectReason::LocalRequest, 0 }, deadline);
 
 		return true;
 	}
@@ -277,7 +277,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		const auto& session = *reference.Get();
-		std::lock_guard<std::mutex> lock{session.m_mutex};
+		std::lock_guard<std::mutex> lock{ session.m_mutex };
 
 		if (session.m_state != ClientSession::State::Ready || session.m_remoteEndpoint.port == 0)
 		{
@@ -335,7 +335,7 @@ namespace IOCPNetwork::Detail
 			return false;
 		}
 
-		reference.Get()->BeginClose(DisconnectInfo{DisconnectReason::LocalRequest, 0});
+		reference.Get()->BeginClose(DisconnectInfo{ DisconnectReason::LocalRequest, 0 });
 
 		return true;
 	}
@@ -345,16 +345,16 @@ namespace IOCPNetwork::Detail
 		EngineExecutionScope executionScope;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state == State::Running)
 			{
-				return {StartError::AlreadyRunning, 0};
+				return { StartError::AlreadyRunning, 0 };
 			}
 
 			if (m_state != State::Stopped || m_stopWaiterCount != 0)
 			{
-				return {StartError::Busy, 0};
+				return { StartError::Busy, 0 };
 			}
 
 			// 이 호출이 시작 작업을 맡는다.
@@ -368,7 +368,7 @@ namespace IOCPNetwork::Detail
 		{
 			RollbackCommonStart();
 
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		const int winsockError = m_winsock.Initialize();
@@ -377,7 +377,7 @@ namespace IOCPNetwork::Detail
 		{
 			RollbackCommonStart();
 
-			return {StartError::WinsockInitializationFailed, static_cast<std::uint32_t>(winsockError)};
+			return { StartError::WinsockInitializationFailed, static_cast<std::uint32_t>(winsockError) };
 		}
 
 		const auto resourcesResult = CreateProcessingResources(options, maxSessions);
@@ -402,7 +402,7 @@ namespace IOCPNetwork::Detail
 		{
 			RollbackCommonStart();
 
-			return {StartError::WorkerStartFailed, 0};
+			return { StartError::WorkerStartFailed, 0 };
 		}
 
 		// 역할별 통신 준비가 남아 있으므로 Starting을 유지한다.
@@ -412,7 +412,7 @@ namespace IOCPNetwork::Detail
 	void IOCPBaseImpl::CompleteStart() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Starting)
 			{
@@ -431,7 +431,7 @@ namespace IOCPNetwork::Detail
 		EngineExecutionScope executionScope;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Starting)
 			{
@@ -487,7 +487,7 @@ namespace IOCPNetwork::Detail
 		ClientSessionPool* pool = nullptr;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			// 정상 종료 또는 역할별 시작 실패 복구의 책임자만 호출한다.
 			if (m_state != State::Stopping)
@@ -520,13 +520,13 @@ namespace IOCPNetwork::Detail
 
 			// Ready는 정상 배출을 시작하고 Preparing은 즉시 종료한다.
 			// 이미 Draining이면 기존 기한을 연장하지 않는다.
-			reference.Get()->BeginDrain(DisconnectInfo{DisconnectReason::EngineStopping, 0}, deadline);
+			reference.Get()->BeginDrain(DisconnectInfo{ DisconnectReason::EngineStopping, 0 }, deadline);
 		}
 
 		for (;;)
 		{
 			// 이미 최종 반환까지 끝났으면 추가 대기 없이 종료한다.
-			if (pool->WaitUntilAllReturned(std::chrono::milliseconds{0}))
+			if (pool->WaitUntilAllReturned(std::chrono::milliseconds{ 0 }))
 			{
 				return;
 			}
@@ -574,13 +574,13 @@ namespace IOCPNetwork::Detail
 
 		// 공통 기한이 끝났으므로 남은 연결을 즉시 종료한다.
 		// 워커를 유지한 채 I/O 완료와 최종 풀 반환을 기다린다.
-		pool->RequestCloseAll(DisconnectInfo{DisconnectReason::EngineStopping, 0, true});
+		pool->RequestCloseAll(DisconnectInfo{ DisconnectReason::EngineStopping, 0, true });
 		pool->WaitUntilAllReturned();
 	}
 
 	bool IOCPBaseImpl::AssociateTransportSocket(SOCKET socket, ULONG_PTR completionKey) noexcept
 	{
-		std::lock_guard<std::mutex> lock{m_stateMutex};
+		std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 		// 종료 책임을 인수한 뒤에는 새 소켓을 등록하지 않는다.
 		if (m_state != State::Starting && m_state != State::Running)
@@ -616,7 +616,7 @@ namespace IOCPNetwork::Detail
 		bool attached = false;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Starting && m_state != State::Running)
 			{
@@ -642,7 +642,7 @@ namespace IOCPNetwork::Detail
 		if (!attached)
 		{
 			// 연결 유지용 참조도 반환해야 세션이 풀로 돌아갈 수 있다.
-			session.Get()->BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+			session.Get()->BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 			session.Reset();
 
@@ -663,7 +663,7 @@ namespace IOCPNetwork::Detail
 			std::terminate();
 		}
 
-		std::lock_guard<std::mutex> lock{session.m_mutex};
+		std::lock_guard<std::mutex> lock{ session.m_mutex };
 
 		if (session.m_state != ClientSession::State::Preparing || !session.m_socket)
 		{
@@ -696,7 +696,7 @@ namespace IOCPNetwork::Detail
 
 	std::uint32_t IOCPBaseImpl::UpdateSessionConnectContext(ClientSession& session) noexcept
 	{
-		std::lock_guard<std::mutex> lock{session.m_mutex};
+		std::lock_guard<std::mutex> lock{ session.m_mutex };
 
 		if (session.m_state != ClientSession::State::Preparing || !session.m_socket)
 		{
@@ -723,7 +723,7 @@ namespace IOCPNetwork::Detail
 
 		// 새 연결의 첫 수신은 실제 발행되어야 한다.
 		// 즉시 실패 경로가 먼저 종료했더라도 중복 종료 요청은 안전하다.
-		session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+		session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 		return false;
 	}
@@ -747,7 +747,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		default: {
-			session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 			return false;
 		}
@@ -757,7 +757,7 @@ namespace IOCPNetwork::Detail
 
 		if (!session.BeginHandshake(phase, deadline))
 		{
-			session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 			return false;
 		}
@@ -767,9 +767,9 @@ namespace IOCPNetwork::Detail
 		{
 			std::array<std::byte, HandshakePayloadSize> payload{};
 
-			if (!WriteHandshakePayload(payload, HandshakePayload{ProtocolVersion}))
+			if (!WriteHandshakePayload(payload, HandshakePayload{ ProtocolVersion }))
 			{
-				session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+				session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 				return false;
 			}
@@ -801,7 +801,7 @@ namespace IOCPNetwork::Detail
 		bool sendResponse = false;
 
 		{
-			std::unique_lock<std::mutex> lock{session.m_mutex};
+			std::unique_lock<std::mutex> lock{ session.m_mutex };
 
 			if (session.m_state != ClientSession::State::Preparing)
 			{
@@ -858,7 +858,7 @@ namespace IOCPNetwork::Detail
 			// 서버가 Request를 받은 후 Response 를 보낸다.
 			std::array<std::byte, HandshakePayloadSize> response{};
 
-			if (!WriteHandshakePayload(response, HandshakePayload{ProtocolVersion}))
+			if (!WriteHandshakePayload(response, HandshakePayload{ ProtocolVersion }))
 			{
 				return false;
 			}
@@ -874,7 +874,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		// 수신 후처리 참조가 살아 있으므로 Job용 참조를 추가할 수 있다.
-		Job notification{session.AcquireReference(), ConnectedNotification{}};
+		Job notification{ session.AcquireReference(), ConnectedNotification{} };
 
 		// 연결 통지를 먼저 FIFO에 넣고 Ready로 전환한다.
 		// 검사 이후 종료가 시작됐으면 기존 접수 경로가 거절된다.
@@ -894,7 +894,7 @@ namespace IOCPNetwork::Detail
 		std::uint64_t sequence = 0;
 
 		{
-			std::unique_lock<std::mutex> lock{session.m_mutex};
+			std::unique_lock<std::mutex> lock{ session.m_mutex };
 
 			if (session.m_state != ClientSession::State::Ready)
 			{
@@ -929,7 +929,7 @@ namespace IOCPNetwork::Detail
 			{
 				lock.unlock();
 
-				session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+				session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 				return;
 			}
@@ -945,9 +945,9 @@ namespace IOCPNetwork::Detail
 
 		std::array<std::byte, HeartbeatPayloadSize> payload{};
 
-		if (!WriteHeartbeatPayload(payload, HeartbeatPayload{sequence}))
+		if (!WriteHeartbeatPayload(payload, HeartbeatPayload{ sequence }))
 		{
-			session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 			return;
 		}
@@ -976,7 +976,7 @@ namespace IOCPNetwork::Detail
 		}
 
 		{
-			std::unique_lock<std::mutex> lock{session.m_mutex};
+			std::unique_lock<std::mutex> lock{ session.m_mutex };
 
 			if (session.m_state == ClientSession::State::Draining)
 			{
@@ -1094,7 +1094,7 @@ namespace IOCPNetwork::Detail
 
 		std::shared_ptr<PacketPool> pool;
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			// 연결 완료는 엔진의 시작 완료보다 먼저 도착할 수 있다.
 			if (m_state != State::Starting && m_state != State::Running)
@@ -1139,7 +1139,7 @@ namespace IOCPNetwork::Detail
 			return {};
 		}
 
-		std::lock_guard<std::mutex> lock{m_stateMutex};
+		std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 		// 시작 준비 중이거나 엔진 종료가 시작됐다면 새 조회를 허용하지 않는다.
 		if (m_state != State::Running || !m_sessionPool)
@@ -1193,7 +1193,7 @@ namespace IOCPNetwork::Detail
 	{
 		if (!packet)
 		{
-			session.BeginClose(DisconnectInfo{DisconnectReason::ProtocolError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::ProtocolError, 0 });
 
 			return;
 		}
@@ -1202,7 +1202,7 @@ namespace IOCPNetwork::Detail
 
 		if (!IsServicePacketId(packetId))
 		{
-			session.BeginClose(DisconnectInfo{DisconnectReason::ProtocolError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::ProtocolError, 0 });
 
 			return;
 		}
@@ -1213,7 +1213,7 @@ namespace IOCPNetwork::Detail
 
 		if (found == handlers.end())
 		{
-			session.BeginClose(DisconnectInfo{DisconnectReason::ProtocolError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::ProtocolError, 0 });
 
 			return;
 		}
@@ -1232,7 +1232,7 @@ namespace IOCPNetwork::Detail
 
 		case SendResult::QueueFull:
 		case SendResult::NoMemory: {
-			session.BeginClose(DisconnectInfo{DisconnectReason::ResourceExhausted, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::ResourceExhausted, 0 });
 
 			return;
 		}
@@ -1243,7 +1243,7 @@ namespace IOCPNetwork::Detail
 
 		default: {
 			// 엔진이 만든 패킷의 내부 계약 오류를 상대의 프로토콜 위반으로 기록하지 않는다.
-			session.BeginClose(DisconnectInfo{DisconnectReason::TransportError, 0});
+			session.BeginClose(DisconnectInfo{ DisconnectReason::TransportError, 0 });
 
 			return;
 		}
@@ -1252,7 +1252,7 @@ namespace IOCPNetwork::Detail
 
 	IOCPBaseImpl::StopEntryResult IOCPBaseImpl::BeginStop() noexcept
 	{
-		std::unique_lock<std::mutex> lock{m_stateMutex};
+		std::unique_lock<std::mutex> lock{ m_stateMutex };
 
 		// 대기 중에는 재시작이 이전 종료를 추월하지 못하게 한다.
 		++m_stopWaiterCount;
@@ -1290,14 +1290,14 @@ namespace IOCPNetwork::Detail
 		    options.jobWorkerCount == 0 || maxSessions == 0 ||
 		    maxSessions > (std::numeric_limits<std::uint32_t>::max)())
 		{
-			return {StartError::InvalidOptions, 0};
+			return { StartError::InvalidOptions, 0 };
 		}
 
 		auto packetPool = PacketPool::Create(options.maxPacketPoolBytes);
 
 		if (!packetPool)
 		{
-			return {StartError::ResourceInitializationFailed, 0};
+			return { StartError::ResourceInitializationFailed, 0 };
 		}
 
 		try
@@ -1323,7 +1323,7 @@ namespace IOCPNetwork::Detail
 
 			if (!jobScheduler)
 			{
-				return {StartError::ResourceInitializationFailed, 0};
+				return { StartError::ResourceInitializationFailed, 0 };
 			}
 
 			auto sessionPool = ClientSessionPool::Create(
@@ -1335,7 +1335,7 @@ namespace IOCPNetwork::Detail
 
 			if (!sessionPool)
 			{
-				return {StartError::ResourceInitializationFailed, 0};
+				return { StartError::ResourceInitializationFailed, 0 };
 			}
 
 			auto ioWorkers =
@@ -1343,7 +1343,7 @@ namespace IOCPNetwork::Detail
 
 			if (!ioWorkers)
 			{
-				return {StartError::ResourceInitializationFailed, 0};
+				return { StartError::ResourceInitializationFailed, 0 };
 			}
 
 			// 여기서부터는 실패하지 않는 소유권 이전만 수행한다.
@@ -1363,12 +1363,12 @@ namespace IOCPNetwork::Detail
 		}
 		catch (const std::bad_alloc&)
 		{
-			return {StartError::NoMemory, 0};
+			return { StartError::NoMemory, 0 };
 		}
 		catch (...)
 		{
 			// 콜백 구성 중 발생한 나머지 예외도 시작 실패로 반환한다.
-			return {StartError::ResourceInitializationFailed, 0};
+			return { StartError::ResourceInitializationFailed, 0 };
 		}
 	}
 
@@ -1383,7 +1383,7 @@ namespace IOCPNetwork::Detail
 		// I/O 처리가 시작되기 전에 Job 실행 준비를 마친다.
 		if (!m_jobScheduler->Start())
 		{
-			return {StartError::WorkerStartFailed, 0};
+			return { StartError::WorkerStartFailed, 0 };
 		}
 
 		if (!m_ioWorkers->Start())
@@ -1392,7 +1392,7 @@ namespace IOCPNetwork::Detail
 			// 여기서는 먼저 시작했던 Job 워커까지 정지한다.
 			m_jobScheduler->Stop();
 
-			return {StartError::WorkerStartFailed, 0};
+			return { StartError::WorkerStartFailed, 0 };
 		}
 
 		return {};
@@ -1448,7 +1448,7 @@ namespace IOCPNetwork::Detail
 		// 이 스레드 안에서 동기식 Stop을 호출해 자신을 기다리지 않도록 한다.
 		EngineExecutionScope executionScope;
 
-		std::unique_lock<std::mutex> lock{m_stateMutex};
+		std::unique_lock<std::mutex> lock{ m_stateMutex };
 
 		// 역할별 시작이 끝나기 전에는 연결 검사를 실행하지 않는다.
 		const bool startFinished = m_stateChanged.wait(
@@ -1500,7 +1500,7 @@ namespace IOCPNetwork::Detail
 		ClientSessionPool* pool = nullptr;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Running || !m_sessionPool)
 			{
@@ -1518,7 +1518,7 @@ namespace IOCPNetwork::Detail
 			SessionReference reference;
 
 			{
-				std::lock_guard<std::mutex> lock{m_stateMutex};
+				std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 				if (m_state != State::Running)
 				{
@@ -1550,7 +1550,7 @@ namespace IOCPNetwork::Detail
 
 		// 반환되지 않은 세션이 있다면 워커를 먼저 정지할 수 없다.
 		// 여기서는 기다리지 않고 호출 순서가 올바른지만 확인한다.
-		if (m_sessionPool && !m_sessionPool->WaitUntilAllReturned(std::chrono::milliseconds{0}))
+		if (m_sessionPool && !m_sessionPool->WaitUntilAllReturned(std::chrono::milliseconds{ 0 }))
 		{
 			std::terminate();
 		}
@@ -1578,7 +1578,7 @@ namespace IOCPNetwork::Detail
 		std::shared_ptr<PacketPool> packetPool;
 
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			packetPool = std::move(m_packetPool);
 		}
@@ -1593,7 +1593,7 @@ namespace IOCPNetwork::Detail
 	void IOCPBaseImpl::CompleteStop() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			// 시작 실패 복구와 정상적인 종료 경로에서만 호출한다.
 			if (m_state != State::Starting && m_state != State::Stopping)
@@ -1620,7 +1620,7 @@ namespace IOCPNetwork::Detail
 	void IOCPBaseImpl::RollbackCommonStart() noexcept
 	{
 		{
-			std::lock_guard<std::mutex> lock{m_stateMutex};
+			std::lock_guard<std::mutex> lock{ m_stateMutex };
 
 			if (m_state != State::Starting)
 			{

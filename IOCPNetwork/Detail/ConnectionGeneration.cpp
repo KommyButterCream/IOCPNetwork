@@ -9,7 +9,7 @@ namespace IOCPNetwork::Detail
 	namespace
 	{
 		// 마지막으로 발급한 세대다. 엔진 시작·종료 시 초기화하지 않는다.
-		std::atomic<std::uint64_t> lastGeneration{0};
+		std::atomic<std::uint64_t> lastGeneration{ 0 };
 	}
 
 	std::uint64_t AllocateConnectionGeneration() noexcept
