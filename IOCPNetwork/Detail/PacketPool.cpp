@@ -6,7 +6,7 @@
 #include <cstring> // for std::memcpy
 #include <exception> // for std::terminate
 #include <memory> // for std::shared_ptr, std::construct_at, std::destroy_at
-#include <mutex> // for std::lock_guard
+#include <mutex> // for std::lock_guard, std::mutex
 #include <new> // for std::align_val_t, std::nothrow, std::bad_alloc, operator new/delete
 #include <span> // for std::span
 #include <stdexcept> // for std::invalid_argument, std::logic_error
@@ -14,464 +14,421 @@
 
 namespace IOCPNetwork::Detail
 {
-    namespace
-    {
-        // 현재 스레드에 등록된 캐시의 비소유 주소
-        thread_local PacketPoolCache* currentPacketPoolCache = nullptr;
-    }
-
-    std::shared_ptr<PacketPool> PacketPool::Create(std::size_t maxTotalSegmentBytes) noexcept
-    {
-        // 가장 작은 등급의 블록 하나와 세그먼트 관리 정보도 담지 못한다.
-        constexpr std::size_t minimumBytes = sizeof(Segment) + GetPacketBlockStride(0);
-
-        if (maxTotalSegmentBytes < minimumBytes)
-        {
-            return {};
-        }
-
-        try
-        {
-            return std::shared_ptr<PacketPool>(new PacketPool(maxTotalSegmentBytes));
-        }
-        catch (const std::bad_alloc&)
-        {
-            return {};
-        }
-    }
-
-    PacketPool::~PacketPool()
-    {
-        // 활성 블록과 캐시가 없으므로 다른 스레드가 저장소에 접근하지 않는다.
-        for (auto& storage : m_sizeClasses)
-        {
-            Segment* segment = storage.segments;
-
-            while (segment != nullptr)
-            {
-                Segment* next = segment->next;
-
-                std::destroy_at(segment);
-
-                ::operator delete(
-                    static_cast<void*>(segment),
-                    std::align_val_t{ PacketBlockAlignment });
-
-                segment = next;
-            }
-        }
-    }
-
-    PacketWriterResult PacketPool::CreatePacketWriter(PacketId packetId, std::size_t payloadCapacity)
-    {
-        if (!IsSystemPacketId(packetId) &&
-            !IsServicePacketId(packetId))
-        {
-            return PacketWriterResult
-            {
-                PacketWriter{},
-                PacketError::InvalidPacketId
-            };
-        }
-
-        // 헤더 크기를 더하기 전에 본문 용량의 상한을 검사한다.
-        if (payloadCapacity > MaxPayloadSize)
-        {
-            return PacketWriterResult
-            {
-                PacketWriter{},
-                PacketError::PacketTooLarge
-            };
-        }
-
-        const auto sizeClassIndex = FindPacketSizeClass(PacketHeaderSize + payloadCapacity);
-
-        if (!sizeClassIndex.has_value())
-        {
-            return PacketWriterResult
-            {
-                PacketWriter{},
-                PacketError::PacketTooLarge
-            };
-        }
-
-        // 블록 대여 전에 기존 풀의 공유 소유권을 확보한다.
-        auto pool = shared_from_this();
-
-        void* memory = AcquireBlock(*sizeClassIndex);
-
-        if (memory == nullptr)
-        {
-            return PacketWriterResult
-            {
-                PacketWriter{},
-                PacketError::NoMemory
-            };
-        }
-
-        // 빈 메모리에 제어부를 생성한다. 본문 전체를 초기화하지는 않는다.
-        PacketBlock* block = std::construct_at(static_cast<PacketBlock*>(memory));
-
-        block->pool = std::move(pool);
-        block->payloadCapacity = payloadCapacity;
-        block->packetId = packetId;
-        block->sizeClassIndex = *sizeClassIndex;
-
-        return PacketWriterResult
-        {
-            PacketWriter{ block },
-            PacketError::None
-        };
-    }
-
-    PacketResult PacketPool::CreatePacket(PacketId packetId, std::span<const std::byte> payload)
-    {
-        auto writerResult = CreatePacketWriter(packetId, payload.size());
-
-        if (!writerResult)
-        {
-            return PacketResult
-            {
-                Packet{},
-                writerResult.error
-            };
-        }
-
-        const auto destination = writerResult.writer.GetWritablePayload();
-
-        // 빈 본문도 유효하다. 크기가 0이면 메모리 복사를 호출하지 않는다.
-        if (!payload.empty())
-        {
-            std::memcpy(
-                destination.data(),
-                payload.data(),
-                payload.size());
-        }
-
-        return writerResult.writer.Finish(payload.size());
-    }
+	namespace
+	{
+		// 현재 스레드에 등록된 캐시의 비소유 주소
+		thread_local PacketPoolCache* currentPacketPoolCache = nullptr;
+	}
+
+	std::shared_ptr<PacketPool> PacketPool::Create(std::size_t maxTotalSegmentBytes) noexcept
+	{
+		// 가장 작은 등급의 블록 하나와 세그먼트 관리 정보도 담지 못한다.
+		constexpr std::size_t minimumBytes = sizeof(Segment) + GetPacketBlockStride(0);
+
+		if (maxTotalSegmentBytes < minimumBytes)
+		{
+			return {};
+		}
+
+		try
+		{
+			return std::shared_ptr<PacketPool>(new PacketPool(maxTotalSegmentBytes));
+		}
+		catch (const std::bad_alloc&)
+		{
+			return {};
+		}
+	}
+
+	PacketPool::~PacketPool()
+	{
+		// 활성 블록과 캐시가 없으므로 다른 스레드가 저장소에 접근하지 않는다.
+		for (auto& storage : m_sizeClasses)
+		{
+			Segment* segment = storage.m_segments;
+
+			while (segment != nullptr)
+			{
+				Segment* next = segment->m_next;
+
+				std::destroy_at(segment);
+
+				::operator delete(static_cast<void*>(segment), std::align_val_t{PacketBlockAlignment});
+
+				segment = next;
+			}
+		}
+	}
+
+	PacketWriterResult PacketPool::CreatePacketWriter(PacketId packetId, std::size_t payloadCapacity)
+	{
+		if (!IsSystemPacketId(packetId) && !IsServicePacketId(packetId))
+		{
+			return PacketWriterResult{PacketWriter{}, PacketError::InvalidPacketId};
+		}
+
+		// 헤더 크기를 더하기 전에 본문 용량의 상한을 검사한다.
+		if (payloadCapacity > MaxPayloadSize)
+		{
+			return PacketWriterResult{PacketWriter{}, PacketError::PacketTooLarge};
+		}
+
+		const auto sizeClassIndex = FindPacketSizeClass(PacketHeaderSize + payloadCapacity);
+
+		if (!sizeClassIndex.has_value())
+		{
+			return PacketWriterResult{PacketWriter{}, PacketError::PacketTooLarge};
+		}
+
+		// 블록 대여 전에 기존 풀의 공유 소유권을 확보한다.
+		auto pool = shared_from_this();
+
+		void* memory = AcquireBlock(*sizeClassIndex);
+
+		if (memory == nullptr)
+		{
+			return PacketWriterResult{PacketWriter{}, PacketError::NoMemory};
+		}
+
+		// 빈 메모리에 제어부를 생성한다. 본문 전체를 초기화하지는 않는다.
+		PacketBlock* block = std::construct_at(static_cast<PacketBlock*>(memory));
+
+		block->m_pool = std::move(pool);
+		block->m_payloadCapacity = payloadCapacity;
+		block->m_packetId = packetId;
+		block->m_sizeClassIndex = *sizeClassIndex;
+
+		return PacketWriterResult{PacketWriter{block}, PacketError::None};
+	}
+
+	PacketResult PacketPool::CreatePacket(PacketId packetId, std::span<const std::byte> payload)
+	{
+		auto writerResult = CreatePacketWriter(packetId, payload.size());
+
+		if (!writerResult)
+		{
+			return PacketResult{Packet{}, writerResult.error};
+		}
+
+		const auto destination = writerResult.writer.GetWritablePayload();
+
+		// 빈 본문도 유효하다. 크기가 0이면 메모리 복사를 호출하지 않는다.
+		if (!payload.empty())
+		{
+			std::memcpy(destination.data(), payload.data(), payload.size());
+		}
 
-    PacketPool::PacketPool(std::size_t maxTotalSegmentBytes) noexcept
-        : m_maxTotalSegmentBytes(maxTotalSegmentBytes)
-    {
-    }
+		return writerResult.writer.Finish(payload.size());
+	}
 
-    void* PacketPool::AcquireBlock(std::uint8_t sizeClassIndex)
-    {
-        PacketPoolCache* cache = currentPacketPoolCache;
+	PacketPool::PacketPool(std::size_t maxTotalSegmentBytes) noexcept
+	    : m_maxTotalSegmentBytes(maxTotalSegmentBytes)
+	{
+	}
 
-        if (cache != nullptr &&
-            cache->m_pool.get() == this &&
-            GetPacketCacheCapacity(sizeClassIndex) != 0) // 캐시 사용 대상이 아니면 0을 반환한다.
-        {
-            // 캐시 사용 경로
-            return cache->AcquireBlock(sizeClassIndex);
-        }
+	void* PacketPool::AcquireBlock(std::uint8_t sizeClassIndex)
+	{
+		PacketPoolCache* cache = currentPacketPoolCache;
 
-        // 캐시가 없거나 다른 풀·큰 등급이면 공용 경로를 사용한다.
-        const BlockBatch batch = AcquireBatch(sizeClassIndex, 1);
+		if (cache != nullptr && cache->m_pool.get() == this &&
+		    GetPacketCacheCapacity(sizeClassIndex) != 0) // 캐시 사용 대상이 아니면 0을 반환한다.
+		{
+			// 캐시 사용 경로
+			return cache->AcquireBlock(sizeClassIndex);
+		}
 
-        if (batch.first == nullptr)
-        {
-            return nullptr;
-        }
+		// 캐시가 없거나 다른 풀·큰 등급이면 공용 경로를 사용한다.
+		const BlockBatch batch = AcquireBatch(sizeClassIndex, 1);
 
-        FreeBlock* block = batch.first;
+		if (batch.m_first == nullptr)
+		{
+			return nullptr;
+		}
 
-        void* memory = static_cast<void*>(block);
+		FreeBlock* block = batch.m_first;
 
-        // 실제 사용을 시작하는 블록만 연결 정보의 수명을 끝낸다.
-        std::destroy_at(block);
+		void* memory = static_cast<void*>(block);
 
-        return memory;
-    }
+		// 실제 사용을 시작하는 블록만 연결 정보의 수명을 끝낸다.
+		std::destroy_at(block);
 
-    PacketPool::BlockBatch PacketPool::AcquireBatch(std::uint8_t sizeClassIndex, std::size_t maxCount)
-    {
-        if (maxCount == 0)
-        {
-            return {};
-        }
+		return memory;
+	}
 
-        auto& storage = m_sizeClasses[sizeClassIndex];
+	PacketPool::BlockBatch PacketPool::AcquireBatch(std::uint8_t sizeClassIndex, std::size_t maxCount)
+	{
+		if (maxCount == 0)
+		{
+			return {};
+		}
 
-        std::lock_guard storageLock(storage.mutex);
+		auto& storage = m_sizeClasses[sizeClassIndex];
 
-        // 하나도 없을 때만 세그먼트를 확장한다.
-        if (storage.freeBlocks == nullptr)
-        {
-            if (!AddSegment(sizeClassIndex))
-            {
-                return {};
-            }
-        }
+		std::lock_guard<std::mutex> storageLock(storage.m_mutex);
 
-        BlockBatch batch;
+		// 하나도 없을 때만 세그먼트를 확장한다.
+		if (storage.m_freeBlocks == nullptr)
+		{
+			if (!AddSegment(sizeClassIndex))
+			{
+				return {};
+			}
+		}
 
-        batch.first = storage.freeBlocks;
-        batch.last = batch.first;
-        batch.count = 1;
+		BlockBatch batch;
 
-        // 요청 상한 또는 현재 목록의 끝까지 이동한다.
-        while (batch.count < maxCount && batch.last->next != nullptr)
-        {
-            batch.last = batch.last->next;
+		batch.m_first = storage.m_freeBlocks;
+		batch.m_last = batch.m_first;
+		batch.m_count = 1;
 
-            ++batch.count;
-        }
+		// 요청 상한 또는 현재 목록의 끝까지 이동한다.
+		while (batch.m_count < maxCount && batch.m_last->m_next != nullptr)
+		{
+			batch.m_last = batch.m_last->m_next;
 
-        // 남은 목록은 공용 저장소에 두고, 가져갈 묶음의 연결을 끊는다.
-        storage.freeBlocks = batch.last->next;
+			++batch.m_count;
+		}
 
-        batch.last->next = nullptr;
+		// 남은 목록은 공용 저장소에 두고, 가져갈 묶음의 연결을 끊는다.
+		storage.m_freeBlocks = batch.m_last->m_next;
 
-        return batch;
-    }
+		batch.m_last->m_next = nullptr;
 
-    bool PacketPool::AddSegment(std::uint8_t sizeClassIndex)
-    {
-        // 등급 인덱스는 내부에서 검증된 값만 전달된다.
-        auto& storage = m_sizeClasses[sizeClassIndex];
+		return batch;
+	}
 
-        const std::size_t stride = GetPacketBlockStride(sizeClassIndex);
+	bool PacketPool::AddSegment(std::uint8_t sizeClassIndex)
+	{
+		// 등급 인덱스는 내부에서 검증된 값만 전달된다.
+		auto& storage = m_sizeClasses[sizeClassIndex];
 
-        const std::size_t headerSize = sizeof(Segment);
+		const std::size_t stride = GetPacketBlockStride(sizeClassIndex);
 
-        // 목표 크기 안에 들어가는 같은 등급의 블록 수를 계산한다.
-        const std::size_t targetBlockCount = (PacketSegmentTargetSize - headerSize) / stride;
+		const std::size_t headerSize = sizeof(Segment);
 
-        // 호출자는 등급 락을 보유한다. 락 순서는 등급 락 -> 예산 락이다.
-        std::lock_guard budgetLock(m_budgetMutex);
+		// 목표 크기 안에 들어가는 같은 등급의 블록 수를 계산한다.
+		const std::size_t targetBlockCount = (PacketSegmentTargetSize - headerSize) / stride;
 
-        const std::size_t remainingBudgetBytes = m_maxTotalSegmentBytes - m_allocatedSegmentBytes;
+		// 호출자는 등급 락을 보유한다. 락 순서는 등급 락 -> 예산 락이다.
+		std::lock_guard<std::mutex> budgetLock(m_budgetMutex);
 
-        if (remainingBudgetBytes < headerSize)
-        {
-            return false;
-        }
+		const std::size_t remainingBudgetBytes = m_maxTotalSegmentBytes - m_allocatedSegmentBytes;
 
-        const std::size_t affordableBlockCount = (remainingBudgetBytes - headerSize) / stride;
+		if (remainingBudgetBytes < headerSize)
+		{
+			return false;
+		}
 
-        const std::size_t blockCount = std::min(targetBlockCount, affordableBlockCount);
+		const std::size_t affordableBlockCount = (remainingBudgetBytes - headerSize) / stride;
 
-        if (blockCount == 0)
-        {
-            return false;
-        }
+		const std::size_t blockCount = std::min(targetBlockCount, affordableBlockCount);
 
-        // blockCount가 남은 예산으로 제한되어 있으므로 계산 결과도 예산 이하다.
-        const std::size_t segmentBytes = headerSize + blockCount * stride;
+		if (blockCount == 0)
+		{
+			return false;
+		}
 
-        void* memory = ::operator new(
-            segmentBytes,
-            std::align_val_t{ PacketBlockAlignment },
-            std::nothrow);
+		// blockCount가 남은 예산으로 제한되어 있으므로 계산 결과도 예산 이하다.
+		const std::size_t segmentBytes = headerSize + blockCount * stride;
 
-        if (memory == nullptr)
-        {
-            return false;
-        }
+		void* memory = ::operator new(segmentBytes, std::align_val_t{PacketBlockAlignment}, std::nothrow);
 
-        Segment* segment = std::construct_at(static_cast<Segment*>(memory));
+		if (memory == nullptr)
+		{
+			return false;
+		}
 
-        auto* bytes = static_cast<std::byte*>(memory);
+		Segment* segment = std::construct_at(static_cast<Segment*>(memory));
 
-        FreeBlock* freeBlocks = storage.freeBlocks;
+		auto* bytes = static_cast<std::byte*>(memory);
 
-        for (std::size_t index = 0; index < blockCount; ++index)
-        {
-            auto* address = reinterpret_cast<FreeBlock*>(
-                bytes + headerSize + index * stride);
+		FreeBlock* freeBlocks = storage.m_freeBlocks;
 
-            FreeBlock* block = std::construct_at(address);
+		for (std::size_t index = 0; index < blockCount; ++index)
+		{
+			auto* address = reinterpret_cast<FreeBlock*>(bytes + headerSize + index * stride);
 
-            block->next = freeBlocks;
+			FreeBlock* block = std::construct_at(address);
 
-            freeBlocks = block;
-        }
+			block->m_next = freeBlocks;
 
-        // 할당과 블록 구성이 끝난 세그먼트만 공용 저장소에 연결한다.
-        segment->next = storage.segments;
+			freeBlocks = block;
+		}
 
-        storage.segments = segment;
-        storage.freeBlocks = freeBlocks;
+		// 할당과 블록 구성이 끝난 세그먼트만 공용 저장소에 연결한다.
+		segment->m_next = storage.m_segments;
 
-        m_allocatedSegmentBytes += segmentBytes;
+		storage.m_segments = segment;
+		storage.m_freeBlocks = freeBlocks;
 
-        return true;
-    }
+		m_allocatedSegmentBytes += segmentBytes;
 
-    void PacketPool::ReturnBlock(void* memory, std::uint8_t sizeClassIndex) noexcept
-    {
-        PacketPoolCache* cache = currentPacketPoolCache;
+		return true;
+	}
 
-        if (cache != nullptr &&
-            cache->m_pool.get() == this &&
-            GetPacketCacheCapacity(sizeClassIndex) != 0)
-        {
-            cache->ReturnBlock(memory, sizeClassIndex);
+	void PacketPool::ReturnBlock(void* memory, std::uint8_t sizeClassIndex) noexcept
+	{
+		PacketPoolCache* cache = currentPacketPoolCache;
 
-            return;
-        }
+		if (cache != nullptr && cache->m_pool.get() == this && GetPacketCacheCapacity(sizeClassIndex) != 0)
+		{
+			cache->ReturnBlock(memory, sizeClassIndex);
 
-        FreeBlock* block = std::construct_at(static_cast<FreeBlock*>(memory));
+			return;
+		}
 
-        BlockBatch batch
-        {
-            block,
-            block,
-            1
-        };
+		FreeBlock* block = std::construct_at(static_cast<FreeBlock*>(memory));
 
-        ReturnBatch(sizeClassIndex, batch);
-    }
+		BlockBatch batch{block, block, 1};
 
-    void PacketPool::ReturnBatch(std::uint8_t sizeClassIndex, BlockBatch& batch) noexcept
-    {
-        if (batch.first == nullptr)
-        {
-            return;
-        }
+		ReturnBatch(sizeClassIndex, batch);
+	}
 
-        auto& storage = m_sizeClasses[sizeClassIndex];
+	void PacketPool::ReturnBatch(std::uint8_t sizeClassIndex, BlockBatch& batch) noexcept
+	{
+		if (batch.m_first == nullptr)
+		{
+			return;
+		}
 
-        std::lock_guard storageLock(storage.mutex);
+		auto& storage = m_sizeClasses[sizeClassIndex];
 
-        // 묶음의 마지막 블록 뒤에 기존 공용 목록을 연결한다.
-        batch.last->next = storage.freeBlocks;
+		std::lock_guard<std::mutex> storageLock(storage.m_mutex);
 
-        storage.freeBlocks = batch.first;
+		// 묶음의 마지막 블록 뒤에 기존 공용 목록을 연결한다.
+		batch.m_last->m_next = storage.m_freeBlocks;
 
-        // 공용 목록으로 인계한 주소를 전달 객체에 남기지 않는다.
-        batch = {};
-    }
+		storage.m_freeBlocks = batch.m_first;
 
-    PacketPoolCache::PacketPoolCache(std::shared_ptr<PacketPool> pool)
-        : m_pool(std::move(pool))
-    {
-        if (!m_pool)
-        {
-            throw std::invalid_argument("PacketPoolCache requires a valid pool.");
-        }
+		// 공용 목록으로 인계한 주소를 전달 객체에 남기지 않는다.
+		batch = {};
+	}
 
-        if (currentPacketPoolCache != nullptr)
-        {
-            throw std::logic_error("A packet pool cache is already registered on this thread.");
-        }
+	PacketPoolCache::PacketPoolCache(std::shared_ptr<PacketPool> pool)
+	    : m_pool(std::move(pool))
+	{
+		if (!m_pool)
+		{
+			throw std::invalid_argument("PacketPoolCache requires a valid pool.");
+		}
 
-        // 모든 검사가 끝난 뒤에만 TLS에 등록한다.
-        currentPacketPoolCache = this;
-    }
+		if (currentPacketPoolCache != nullptr)
+		{
+			throw std::logic_error("A packet pool cache is already registered on this thread.");
+		}
 
-    PacketPoolCache::~PacketPoolCache()
-    {
-        // 생성한 스레드에서 등록된 캐시를 소멸해야 한다.
-        if (currentPacketPoolCache != this)
-        {
-            std::terminate();
-        }
+		// 모든 검사가 끝난 뒤에만 TLS에 등록한다.
+		currentPacketPoolCache = this;
+	}
 
-        // 먼저 등록을 해제해 종료 중인 캐시를 다시 선택하지 않게 한다.
-        currentPacketPoolCache = nullptr;
+	PacketPoolCache::~PacketPoolCache()
+	{
+		// 생성한 스레드에서 등록된 캐시를 소멸해야 한다.
+		if (currentPacketPoolCache != this)
+		{
+			std::terminate();
+		}
 
-        for (std::size_t index = 0; index < m_sizeClasses.size(); ++index)
-        {
-            FlushBlocks(static_cast<std::uint8_t>(index),
-                m_sizeClasses[index].count);
-        }
+		// 먼저 등록을 해제해 종료 중인 캐시를 다시 선택하지 않게 한다.
+		currentPacketPoolCache = nullptr;
 
-        // 모든 빈 블록 반환 후 멤버 m_pool이 해제된다.
-    }
+		for (std::size_t index = 0; index < m_sizeClasses.size(); ++index)
+		{
+			FlushBlocks(static_cast<std::uint8_t>(index), m_sizeClasses[index].m_count);
+		}
 
-    void* PacketPoolCache::AcquireBlock(std::uint8_t sizeClassIndex)
-    {
-        auto& cache = m_sizeClasses[sizeClassIndex];
+		// 모든 빈 블록 반환 후 멤버 m_pool이 해제된다.
+	}
 
-        if (cache.freeBlocks == nullptr)
-        {
-            const std::size_t capacity = GetPacketCacheCapacity(sizeClassIndex);
+	void* PacketPoolCache::AcquireBlock(std::uint8_t sizeClassIndex)
+	{
+		auto& cache = m_sizeClasses[sizeClassIndex];
 
-            const std::size_t refillCount = (capacity + 1) / 2;
+		if (cache.m_freeBlocks == nullptr)
+		{
+			const std::size_t capacity = GetPacketCacheCapacity(sizeClassIndex);
 
-            const PacketPool::BlockBatch batch = m_pool->AcquireBatch(sizeClassIndex, refillCount);
+			const std::size_t refillCount = (capacity + 1) / 2;
 
-            if (batch.first == nullptr)
-            {
-                return nullptr;
-            }
+			const PacketPool::BlockBatch batch = m_pool->AcquireBatch(sizeClassIndex, refillCount);
 
-            // 캐시 자체가 비어 있으므로 받은 묶음을 그대로 인수한다.
-            cache.freeBlocks = batch.first;
-            cache.count = batch.count;
-        }
+			if (batch.m_first == nullptr)
+			{
+				return nullptr;
+			}
 
-        PacketPool::FreeBlock* block = cache.freeBlocks;
+			// 캐시 자체가 비어 있으므로 받은 묶음을 그대로 인수한다.
+			cache.m_freeBlocks = batch.m_first;
+			cache.m_count = batch.m_count;
+		}
 
-        cache.freeBlocks = block->next;
+		PacketPool::FreeBlock* block = cache.m_freeBlocks;
 
-        --cache.count;
+		cache.m_freeBlocks = block->m_next;
 
-        void* memory = static_cast<void*>(block);
+		--cache.m_count;
 
-        // 실제 사용하는 블록만 FreeBlock에서 PacketBlock으로 전환할 준비를 한다.
-        std::destroy_at(block);
+		void* memory = static_cast<void*>(block);
 
-        return memory;
-    }
+		// 실제 사용하는 블록만 FreeBlock에서 PacketBlock으로 전환할 준비를 한다.
+		std::destroy_at(block);
 
-    void PacketPoolCache::ReturnBlock(void* memory, std::uint8_t sizeClassIndex) noexcept
-    {
-        auto& cache = m_sizeClasses[sizeClassIndex];
+		return memory;
+	}
 
-        const std::size_t capacity = GetPacketCacheCapacity(sizeClassIndex);
+	void PacketPoolCache::ReturnBlock(void* memory, std::uint8_t sizeClassIndex) noexcept
+	{
+		auto& cache = m_sizeClasses[sizeClassIndex];
 
-        // 새 블록을 넣기 전에 공간을 만들어 상한을 넘지 않게 한다.
-        if (cache.count >= capacity)
-        {
-            const std::size_t flushCount = (capacity + 1) / 2;
+		const std::size_t capacity = GetPacketCacheCapacity(sizeClassIndex);
 
-            FlushBlocks(sizeClassIndex, flushCount);
-        }
+		// 새 블록을 넣기 전에 공간을 만들어 상한을 넘지 않게 한다.
+		if (cache.m_count >= capacity)
+		{
+			const std::size_t flushCount = (capacity + 1) / 2;
 
-        PacketPool::FreeBlock* block = std::construct_at(static_cast<PacketPool::FreeBlock*>(memory));
+			FlushBlocks(sizeClassIndex, flushCount);
+		}
 
-        block->next = cache.freeBlocks;
+		PacketPool::FreeBlock* block = std::construct_at(static_cast<PacketPool::FreeBlock*>(memory));
 
-        cache.freeBlocks = block;
+		block->m_next = cache.m_freeBlocks;
 
-        ++cache.count;
-    }
+		cache.m_freeBlocks = block;
 
-    void PacketPoolCache::FlushBlocks(std::uint8_t sizeClassIndex, std::size_t maxCount) noexcept
-    {
-        auto& cache = m_sizeClasses[sizeClassIndex];
+		++cache.m_count;
+	}
 
-        if (maxCount == 0 || cache.freeBlocks == nullptr)
-        {
-            return;
-        }
+	void PacketPoolCache::FlushBlocks(std::uint8_t sizeClassIndex, std::size_t maxCount) noexcept
+	{
+		auto& cache = m_sizeClasses[sizeClassIndex];
 
-        PacketPool::BlockBatch batch;
+		if (maxCount == 0 || cache.m_freeBlocks == nullptr)
+		{
+			return;
+		}
 
-        batch.first = cache.freeBlocks;
-        batch.last = batch.first;
-        batch.count = 1;
+		PacketPool::BlockBatch batch;
 
-        // 반환할 범위의 마지막 블록을 찾는다.
-        while (batch.count < maxCount && batch.last->next != nullptr)
-        {
-            batch.last = batch.last->next;
+		batch.m_first = cache.m_freeBlocks;
+		batch.m_last = batch.m_first;
+		batch.m_count = 1;
 
-            ++batch.count;
-        }
+		// 반환할 범위의 마지막 블록을 찾는다.
+		while (batch.m_count < maxCount && batch.m_last->m_next != nullptr)
+		{
+			batch.m_last = batch.m_last->m_next;
 
-        // 남길 목록을 먼저 보관한 뒤 반환 묶음을 분리한다.
-        cache.freeBlocks = batch.last->next;
+			++batch.m_count;
+		}
 
-        batch.last->next = nullptr;
+		// 남길 목록을 먼저 보관한 뒤 반환 묶음을 분리한다.
+		cache.m_freeBlocks = batch.m_last->m_next;
 
-        cache.count -= batch.count;
+		batch.m_last->m_next = nullptr;
 
-        m_pool->ReturnBatch(sizeClassIndex, batch);
-    }
+		cache.m_count -= batch.m_count;
+
+		m_pool->ReturnBatch(sizeClassIndex, batch);
+	}
 }

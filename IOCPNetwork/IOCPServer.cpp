@@ -6,25 +6,24 @@
 
 namespace IOCPNetwork
 {
-    IOCPServer::IOCPServer()
-        : IOCPBase(std::make_unique<Detail::IOCPServerImpl>())
-    {
-    }
+	IOCPServer::IOCPServer()
+	    : IOCPBase(std::make_unique<Detail::IOCPServerImpl>())
+	{
+	}
 
-    IOCPServer::~IOCPServer() = default;
+	IOCPServer::~IOCPServer() = default;
 
-    StartResult IOCPServer::Start(
-        const ServerOptions& options) noexcept
-    {
-        auto& impl = static_cast<Detail::IOCPServerImpl&>(GetImpl());
+	StartResult IOCPServer::Start(const ServerOptions& options) noexcept
+	{
+		auto& impl = static_cast<Detail::IOCPServerImpl&>(GetImpl());
 
-        return impl.Start(options);
-    }
+		return impl.Start(options);
+	}
 
-    StopResult IOCPServer::Stop() noexcept
-    {
-        auto& impl = static_cast<Detail::IOCPServerImpl&>(GetImpl());
+	StopResult IOCPServer::Stop() noexcept
+	{
+		auto& impl = static_cast<Detail::IOCPServerImpl&>(GetImpl());
 
-        return impl.Stop();
-    }
+		return impl.Stop();
+	}
 }

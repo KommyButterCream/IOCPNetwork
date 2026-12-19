@@ -6,25 +6,24 @@
 
 namespace IOCPNetwork
 {
-    IOCPClient::IOCPClient()
-        : IOCPBase(std::make_unique<Detail::IOCPClientImpl>())
-    {
-    }
+	IOCPClient::IOCPClient()
+	    : IOCPBase(std::make_unique<Detail::IOCPClientImpl>())
+	{
+	}
 
-    IOCPClient::~IOCPClient() = default;
+	IOCPClient::~IOCPClient() = default;
 
-    StartResult IOCPClient::Start(
-        const ClientOptions& options) noexcept
-    {
-        auto& impl = static_cast<Detail::IOCPClientImpl&>(GetImpl());
+	StartResult IOCPClient::Start(const ClientOptions& options) noexcept
+	{
+		auto& impl = static_cast<Detail::IOCPClientImpl&>(GetImpl());
 
-        return impl.Start(options);
-    }
+		return impl.Start(options);
+	}
 
-    StopResult IOCPClient::Stop() noexcept
-    {
-        auto& impl = static_cast<Detail::IOCPClientImpl&>(GetImpl());
+	StopResult IOCPClient::Stop() noexcept
+	{
+		auto& impl = static_cast<Detail::IOCPClientImpl&>(GetImpl());
 
-        return impl.Stop();
-    }
+		return impl.Stop();
+	}
 }
